@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+:root {
+  /* Genel görünüm */
+  --background: #ffffff;
+  --foreground: #37243b;
+
+  /* Hanımeli marka renkleri */
+  --color-primary: #ad477a;
+  --color-primary-hover: #923563;
+  --color-secondary: #e6a7c4;
+
+  /* Arka plan ve kenarlıklar */
+  --color-background-soft: #fff5f8;
+  --color-border-soft: #f0d3df;
+
+  /* Metin renkleri */
+  --heading-color: #37243b;
+  --color-text-muted: #766575;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+
+  --color-brand: var(--color-primary);
+  --color-brand-hover: var(--color-primary-hover);
+  --color-brand-soft: var(--color-secondary);
+
+  --color-soft-bg: var(--color-background-soft);
+  --color-soft-border: var(--color-border-soft);
+
+  --color-heading: var(--heading-color);
+  --color-muted-text: var(--color-text-muted);
+
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}

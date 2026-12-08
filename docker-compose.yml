@@ -1,0 +1,70 @@
+# =====================================================================
+# Hanımeli — lokal Elasticsearch (tek node, Kibana yok)
+#
+#   npm run es:up     -> başlatır   (docker compose --env-file .env.local up -d)
+#   npm run es:down   -> durdurur
+#
+# GÜVENLİK VE İZOLASYON
+#   - Port yalnızca 127.0.0.1'e bağlı; ağdaki başka cihazlar erişemez.
+#   - Veri named volume'da (hanimeli-es-data); bilgisayardaki hiçbir
+#     klasör container'a bağlanmaz (bind mount yok).
+#   - Basic auth açık; şifre .env.local içindeki ELASTIC_PASSWORD'den gelir
+#     ve bu dosyada hiçbir yerde yazılı değildir.
+#   - TLS kapalı: trafik yalnızca localhost içinde kaldığı için gereksiz,
+#     açılması sertifika yönetimi gerektirirdi.
+# =====================================================================
+
+name: hanimeli
+
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.5.6
+    container_name: hanimeli-es
+    restart: unless-stopped
+
+    environment:
+      cluster.name: hanimeli-local
+      discovery.type: single-node
+
+      # Heap 512 MB - 1 GB; container toplam sınırı 1.5 GB (aşağıda).
+      ES_JAVA_OPTS: -Xms512m -Xmx1g
+
+      # Şifre .env.local'den okunur; tanımlı değilse compose hata verir.
+      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:?ELASTIC_PASSWORD .env.local icinde tanimli olmali}
+
+      xpack.security.enabled: "true"
+      xpack.security.http.ssl.enabled: "false"
+      xpack.security.transport.ssl.enabled: "false"
+      xpack.license.self_generated.type: basic
+
+      # Heap'in diske takas edilmesini engeller (ulimits ile birlikte).
+      bootstrap.memory_lock: "true"
+
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+
+    mem_limit: 1536m
+
+    ports:
+      - "127.0.0.1:9200:9200"
+
+    volumes:
+      - es-data:/usr/share/elasticsearch/data
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          curl -fsS -u "elastic:$${ELASTIC_PASSWORD}"
+          "http://localhost:9200/_cluster/health"
+          | grep -qE '"status":"(green|yellow)"'
+      interval: 10s
+      timeout: 5s
+      retries: 24
+      start_period: 45s
+
+volumes:
+  es-data:
+    name: hanimeli-es-data
