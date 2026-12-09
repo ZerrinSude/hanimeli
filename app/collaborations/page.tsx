@@ -112,8 +112,7 @@ export default function CollaborationsPage() {
                             <p className="mt-6 max-w-2xl text-base leading-8 text-[#E8D6E2]">
                                 Yeni ortaklıklar kur, üretim deneyimlerini paylaş
                                 ve birlikte geliştirebileceğin projeleri keşfet.
-                                Hanımeli topluluğunda her iş birliği yeni bir
-                                başlangıçtır.
+                                Bu sayfadaki ilanlar örnek iş birlikleridir.
                             </p>
 
                             <div className="mt-8 flex flex-wrap gap-3">

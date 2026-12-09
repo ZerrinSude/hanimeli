@@ -33,6 +33,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import Button from "@/components/ui/Button";
 import DemoBadge from "@/components/DemoBadge";
+import StartConversationButton from "@/components/messages/StartConversationButton";
 import { capacityLabels } from "@/data/mockProducers";
 import type {
     ProducerListItem,
@@ -420,7 +421,11 @@ export default function ProducerDetail({
                                 <h3 className="text-lg font-bold text-[#37243B]">
                                     İletişim ve Bağlantılar
                                 </h3>
-
+                                <div className="mt-5">
+                                    <StartConversationButton
+                                        recipientId={producer.userId}
+                                    />
+                                </div>
                                 {hasContactDetails ? (
                                     <div className="mt-3 space-y-1 text-sm leading-7 text-slate-500">
                                         {producer.contactEmail && (

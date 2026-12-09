@@ -530,7 +530,7 @@ export default function OpportunitiesPage() {
                                                     rel="noopener noreferrer"
                                                     className="inline-flex items-center gap-2 rounded-xl bg-[#AD477A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#923864]"
                                                 >
-                                                    Detayları İncele
+                                                    {item.linkLabel ?? "Detayları İncele"}
                                                     <ExternalLink
                                                         size={16}
                                                     />

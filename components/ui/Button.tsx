@@ -54,6 +54,7 @@ export default function Button(props: Props) {
         size = "md",
         className = "",
         ariaLabel,
+        ...elementProps
     } = props;
 
     const classes = [
@@ -80,15 +81,7 @@ export default function Button(props: Props) {
         );
     }
 
-    const { type = "button", ...rest } = props as ActionButtonProps;
-    const {
-        children: _children,
-        variant: _variant,
-        size: _size,
-        className: _className,
-        ariaLabel: _ariaLabel,
-        ...buttonProps
-    } = rest;
+    const { type = "button", ...buttonProps } = elementProps as ButtonHTMLAttributes<HTMLButtonElement>;
 
     return (
         <button

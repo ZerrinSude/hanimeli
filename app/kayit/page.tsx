@@ -1,6 +1,6 @@
 
 "use client";
-
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
@@ -38,8 +38,12 @@ export default function RegisterPage() {
     const [error, setError] = useState("");
     const [notice, setNotice] = useState("");
 
-    const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    const [isLoading, setIsLoading] = useState(false);
+
+    const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
+
+        if (isLoading) return;
 
         setError("");
         setNotice("");
@@ -77,17 +81,68 @@ export default function RegisterPage() {
             return;
         }
 
-        // Backend entegrasyonunda gönderilecek bilgiler:
-        // firstName, lastName, email, password, role
-        //
-        // role: "producer" | "customer"
-        //
-        // Şu anda gerçek hesap oluşturulmuyor.
+        setIsLoading(true);
 
-        setNotice(
-            "Form bilgilerin doğrulandı. Hesap oluşturma işlemi backend entegrasyonu tamamlandığında aktif olacak."
-        );
+        try {
+            const supabase = createSupabaseBrowserClient();
+
+            const { data, error: authError } =
+                await supabase.auth.signUp({
+                    email: email.trim(),
+                    password,
+                    options: {
+                        emailRedirectTo: `${window.location.origin}/auth/callback`,
+                        data: {
+                            first_name: firstName.trim(),
+                            last_name: lastName.trim(),
+                            role: role,
+                        },
+                    },
+                });
+            if (authError) {
+                if (authError.code === "user_already_exists") {
+                    setError("Bu e-posta adresi zaten kayıtlı.");
+                } else if (
+                    authError.code === "over_email_send_rate_limit"
+                ) {
+                    setError(
+                        "Çok fazla kayıt isteği gönderildi. Bir süre sonra tekrar dene."
+                    );
+                } else {
+                    setError(
+                        "Hesap oluşturulamadı. Lütfen tekrar dene."
+                    );
+                }
+
+                return;
+            }
+
+            if (data.session) {
+                setNotice(
+                    "Hesabın oluşturuldu. Hanımeli'ne hoş geldin!"
+                );
+            } else {
+                setNotice(
+                    "Kayıt isteğin alındı. Lütfen e-posta kutunu kontrol et."
+                );
+            }
+
+            setPassword("");
+            setConfirmPassword("");
+        } catch {
+            setError(
+                "Bağlantı hatası oluştu. Lütfen tekrar dene."
+            );
+        } finally {
+            setIsLoading(false);
+        }
     };
+    // Backend entegrasyonunda gönderilecek bilgiler:
+    // firstName, lastName, email, password, role
+    //
+    // role: "producer" | "customer"
+    //
+    // Şu anda gerçek hesap oluşturulmuyor.
 
     const selectRole = (selectedRole: AccountRole) => {
         setRole(selectedRole);
@@ -183,8 +238,8 @@ export default function RegisterPage() {
                                             }
                                             aria-pressed={role === "producer"}
                                             className={`relative flex min-h-[96px] flex-col items-center justify-center gap-1.5 rounded-2xl border-2 px-3 py-3 text-center transition ${role === "producer"
-                                                    ? "border-[#AD477A] bg-[#FFF0F6] shadow-[0_6px_20px_rgba(173,71,122,0.09)]"
-                                                    : "border-[#EBD5E0] bg-white hover:border-[#DCA5BE]"
+                                                ? "border-[#AD477A] bg-[#FFF0F6] shadow-[0_6px_20px_rgba(173,71,122,0.09)]"
+                                                : "border-[#EBD5E0] bg-white hover:border-[#DCA5BE]"
                                                 }`}
                                         >
                                             {role === "producer" && (
@@ -219,8 +274,8 @@ export default function RegisterPage() {
                                             }
                                             aria-pressed={role === "customer"}
                                             className={`relative flex min-h-[96px] flex-col items-center justify-center gap-1.5 rounded-2xl border-2 px-3 py-3 text-center transition ${role === "customer"
-                                                    ? "border-[#AD477A] bg-[#FFF0F6] shadow-[0_6px_20px_rgba(173,71,122,0.09)]"
-                                                    : "border-[#EBD5E0] bg-white hover:border-[#DCA5BE]"
+                                                ? "border-[#AD477A] bg-[#FFF0F6] shadow-[0_6px_20px_rgba(173,71,122,0.09)]"
+                                                : "border-[#EBD5E0] bg-white hover:border-[#DCA5BE]"
                                                 }`}
                                         >
                                             {role === "customer" && (
@@ -497,10 +552,11 @@ export default function RegisterPage() {
                                 {/* KAYIT BUTONU */}
                                 <button
                                     type="submit"
-                                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#AD477A] px-5 py-3 text-sm font-bold text-white shadow-[0_10px_25px_rgba(173,71,122,0.18)] transition hover:bg-[#963A69]"
+                                    disabled={isLoading}
+                                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#AD477A] px-5 py-3 text-sm font-bold text-white shadow-[0_10px_25px_rgba(173,71,122,0.18)] transition hover:bg-[#963A69] disabled:cursor-not-allowed disabled:opacity-60"
                                 >
-                                    Hesap Oluştur
-                                    <ArrowRight size={18} />
+                                    {isLoading ? "Hesap oluşturuluyor..." : "Hesap Oluştur"}
+                                    {!isLoading && <ArrowRight size={18} />}
                                 </button>
                             </form>
 

@@ -9,7 +9,8 @@ export type OpportunitySource =
     | "KOSGEB"
     | "TOBB"
     | "Ticaret Bakanlığı"
-    | "Hepsiburada";
+    | "Hepsiburada"
+    | "Kadın Gücüyle Kalkınma Projesi";
 
 export type AudienceStatus =
     | "verified"
@@ -41,6 +42,7 @@ export type Opportunity = {
     applicationState?: ApplicationStatus;
     applicationNote?: string;
     applicationDeadline?: string;
+    linkLabel?: string;
 
     featured?: boolean;
 };

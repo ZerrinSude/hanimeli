@@ -90,7 +90,7 @@ export default function Footer() {
                                 size="md"
                                 className="!h-[46px] !min-h-0 !px-[26px]"
                             >
-                                Üretici Ol
+                                Kayıt Ol
                                 <ArrowUpRight size={18} />
                             </Button>
                         </div>

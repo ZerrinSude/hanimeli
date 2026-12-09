@@ -3,6 +3,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import {
     ArrowRight,
@@ -16,24 +17,78 @@ import {
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import AnimatedProducerCollage from "@/components/auth/AnimatedProducerCollage";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 export default function LoginPage() {
+    const router = useRouter();
+
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [showPassword, setShowPassword] = useState(false);
     const [message, setMessage] = useState("");
+    const [isLoading, setIsLoading] = useState(false);
 
-    const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    const handleSubmit = async (
+        event: FormEvent<HTMLFormElement>
+    ) => {
         event.preventDefault();
 
-        if (!email.trim() || !password.trim()) {
+        if (isLoading) return;
+
+        setMessage("");
+
+        if (!email.trim() || !password) {
             setMessage("Lütfen tüm alanları doldurun.");
             return;
         }
 
-        setMessage(
-            "Giriş sistemi henüz aktif değil. Backend entegrasyonundan sonra kullanılabilecek."
-        );
+        setIsLoading(true);
+
+        try {
+            const supabase = createSupabaseBrowserClient();
+
+            const { error } =
+                await supabase.auth.signInWithPassword({
+                    email: email.trim(),
+                    password,
+                });
+
+            if (error) {
+                if (error.code === "email_not_confirmed") {
+                    setMessage(
+                        "Lütfen önce e-posta adresinizi doğrulayın."
+                    );
+                } else if (
+                    error.code === "invalid_credentials"
+                ) {
+                    setMessage(
+                        "E-posta adresi veya şifre hatalı."
+                    );
+                } else if (
+                    error.code === "over_request_rate_limit"
+                ) {
+                    setMessage(
+                        "Çok fazla giriş denemesi yaptınız. Bir süre sonra tekrar deneyin."
+                    );
+                } else {
+                    setMessage(
+                        "Giriş yapılamadı. Lütfen tekrar deneyin."
+                    );
+                }
+
+                return;
+            }
+
+            router.replace("/");
+            router.refresh();
+
+        } catch {
+            setMessage(
+                "Bağlantı hatası oluştu. Lütfen tekrar deneyin."
+            );
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     const inputClass =
@@ -48,10 +103,13 @@ export default function LoginPage() {
 
                     {/* SOL PANEL */}
                     <section className="relative hidden min-w-0 overflow-hidden bg-gradient-to-b from-[#37243B] via-[#37243B] to-[#302035] px-8 py-12 text-white lg:flex lg:items-center xl:px-12">
+
                         {/* Arka plan ışıkları */}
                         <div className="pointer-events-none absolute -left-40 -top-40 h-[380px] w-[380px] rounded-full bg-[#AD477A]/25 blur-[100px]" />
+
                         {/* Footer'a doğru yumuşak geçiş */}
                         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent via-[#342239]/60 to-[#302035]" />
+
                         <div className="pointer-events-none absolute -bottom-36 -right-28 h-[350px] w-[350px] rounded-full bg-[#E6A7C4]/15 blur-[100px]" />
 
                         <motion.div
@@ -111,7 +169,10 @@ export default function LoginPage() {
                                 </p>
                             </div>
 
-                            <form onSubmit={handleSubmit} className="space-y-5">
+                            <form
+                                onSubmit={handleSubmit}
+                                className="space-y-5"
+                            >
                                 {/* E-posta */}
                                 <div>
                                     <label
@@ -132,6 +193,7 @@ export default function LoginPage() {
                                             type="email"
                                             autoComplete="email"
                                             required
+                                            disabled={isLoading}
                                             value={email}
                                             onChange={(event) => {
                                                 setEmail(event.target.value);
@@ -153,12 +215,6 @@ export default function LoginPage() {
                                             Şifre
                                         </label>
 
-                                        <Link
-                                            href="/sifremi-unuttum"
-                                            className="text-xs font-semibold text-[#AD477A] transition hover:text-[#37243B]"
-                                        >
-                                            Şifremi Unuttum
-                                        </Link>
                                     </div>
 
                                     <div className="relative">
@@ -169,9 +225,14 @@ export default function LoginPage() {
 
                                         <input
                                             id="login-password"
-                                            type={showPassword ? "text" : "password"}
+                                            type={
+                                                showPassword
+                                                    ? "text"
+                                                    : "password"
+                                            }
                                             autoComplete="current-password"
                                             required
+                                            disabled={isLoading}
                                             value={password}
                                             onChange={(event) => {
                                                 setPassword(event.target.value);
@@ -189,7 +250,9 @@ export default function LoginPage() {
                                                     : "Şifreyi göster"
                                             }
                                             onClick={() =>
-                                                setShowPassword((current) => !current)
+                                                setShowPassword(
+                                                    (current) => !current
+                                                )
                                             }
                                             className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-[#AD477A]"
                                         >
@@ -205,7 +268,7 @@ export default function LoginPage() {
                                 {/* Bilgilendirme */}
                                 {message && (
                                     <p
-                                        role="status"
+                                        role="alert"
                                         className="rounded-xl border border-[#F0D3DF] bg-white px-4 py-3 text-xs leading-6 text-[#AD477A]"
                                     >
                                         {message}
@@ -215,10 +278,16 @@ export default function LoginPage() {
                                 {/* Giriş butonu */}
                                 <button
                                     type="submit"
-                                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#AD477A] px-5 py-4 text-sm font-bold text-white shadow-[0_10px_25px_rgba(173,71,122,0.18)] transition hover:bg-[#963A69]"
+                                    disabled={isLoading}
+                                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#AD477A] px-5 py-4 text-sm font-bold text-white shadow-[0_10px_25px_rgba(173,71,122,0.18)] transition hover:bg-[#963A69] disabled:cursor-not-allowed disabled:opacity-60"
                                 >
-                                    Giriş Yap
-                                    <ArrowRight size={18} />
+                                    {isLoading
+                                        ? "Giriş yapılıyor..."
+                                        : "Giriş Yap"}
+
+                                    {!isLoading && (
+                                        <ArrowRight size={18} />
+                                    )}
                                 </button>
                             </form>
 

@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 
 import { mockCollaborations } from "@/data/mockCollaborations";
-import { mockOpportunities } from "@/data/mockOpportunities";
+import type { Opportunity } from "@/lib/opportunities/types";
 
 type SearchItem = {
     id: string;
@@ -66,21 +66,6 @@ const staticSearchItems: SearchItem[] = [
             item.details,
         ].join(" "),
     })),
-    ...mockOpportunities.map((item) => ({
-        id: `opportunity-${item.id}`,
-        title: item.title,
-        subtitle: `${item.organizer} · ${item.category}`,
-        href: "/opportunities",
-        category: "opportunity" as const,
-        keywords: [
-            item.title,
-            item.organizer,
-            item.category,
-            item.location,
-            item.format,
-            item.description,
-        ].join(" "),
-    })),
 ];
 
 const categoryDetails = {
@@ -97,29 +82,40 @@ function normalizeText(value: string) {
         .replace(/ı/g, "i");
 }
 
-export default function GlobalSearch({
+export default function GlobalSearch(props: GlobalSearchProps) {
+    const pathname = usePathname();
+    return <SearchMenu key={pathname} {...props} />;
+}
+
+function SearchMenu({
     mobile = false,
     onNavigate,
 }: GlobalSearchProps) {
-    const pathname = usePathname();
-
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState("");
     const [producerResults, setProducerResults] = useState<SearchItem[]>([]);
+    const [opportunities, setOpportunities] = useState<Opportunity[] | null>(null);
     const [loading, setLoading] = useState(false);
     const [searchError, setSearchError] = useState(false);
 
     const containerRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
 
-    // Sayfa değiştiğinde aramayı kapat.
     useEffect(() => {
-        setOpen(false);
-        setQuery("");
-        setProducerResults([]);
-        setLoading(false);
-        setSearchError(false);
-    }, [pathname]);
+        if (!open || opportunities !== null) return;
+
+        const controller = new AbortController();
+        fetch("/api/opportunities", { signal: controller.signal })
+            .then(async (response) => {
+                if (!response.ok) return;
+                const data: { opportunities?: Opportunity[] } = await response.json();
+                if (!controller.signal.aborted && Array.isArray(data.opportunities)) {
+                    setOpportunities(data.opportunities);
+                }
+            })
+            .catch(() => undefined);
+        return () => controller.abort();
+    }, [open, opportunities]);
 
     // Escape tuşu ve dışarı tıklama.
     useEffect(() => {
@@ -235,9 +231,21 @@ export default function GlobalSearch({
         )
         : [];
 
-    // Üretici sonuçlarını diğer kategorilerle birleştir.
+    const opportunityResults: SearchItem[] = (opportunities ?? []).flatMap((item) => {
+        const keywords = [item.title, item.source, item.category, item.audienceNote].join(" ");
+        if (!normalizedQuery || !normalizeText(keywords).includes(normalizedQuery)) return [];
+        return [{
+            id: `opportunity-${item.url}`,
+            title: item.title,
+            subtitle: `${item.source} · ${item.category}`,
+            href: item.url,
+            category: "opportunity",
+            keywords,
+        }];
+    });
+
     const results: SearchItem[] = normalizedQuery
-        ? [...producerResults, ...staticResults].slice(0, 6)
+        ? [...producerResults, ...opportunityResults, ...staticResults].slice(0, 6)
         : [];
 
     const handleNavigate = () => {
@@ -333,6 +341,8 @@ export default function GlobalSearch({
                                                     <Link
                                                         key={item.id}
                                                         href={item.href}
+                                                        target={item.category === "opportunity" ? "_blank" : undefined}
+                                                        rel={item.category === "opportunity" ? "noopener noreferrer" : undefined}
                                                         onClick={handleNavigate}
                                                         className="group flex items-start gap-3 rounded-xl px-3 py-3 transition hover:bg-[#FFF5F8]"
                                                     >

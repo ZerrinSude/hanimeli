@@ -3,14 +3,15 @@ import { NextResponse } from "next/server";
 
 import { getKosgebOpportunities } from "@/lib/opportunities/kosgeb";
 import { getHepsiburadaOpportunities } from "@/lib/opportunities/hepsiburada";
+import { curatedEvents } from "@/lib/opportunities/events";
 
 import type { Opportunity } from "@/lib/opportunities/types";
 
 export async function GET() {
     const allOpportunities: Opportunity[] =
-        getHepsiburadaOpportunities();
+        [...curatedEvents, ...getHepsiburadaOpportunities()];
 
-    const sources: string[] = ["Hepsiburada"];
+    const sources: string[] = [...new Set(allOpportunities.map((item) => item.source))];
 
     try {
         const kosgebOpportunities =

@@ -47,6 +47,7 @@ export type ProducerListItem = {
  * bulunmaz, o yüzden ProducerListItem'a konmadı.
  */
 export type ProducerRecord = ProducerListItem & {
+    userId: string | null;
     cityId: number;
     sectorId: number;
     story: string;
@@ -78,7 +79,7 @@ const LIST_COLUMNS = `
 const DETAIL_COLUMNS = `
     id, slug, display_name, brand, capacity, short_description, story,
     initials, accent_color, is_demo, city_id, sector_id,
-    instagram, website, contact_email, contact_phone,
+    instagram, website, contact_email, contact_phone, user_id,
     cities ( name, slug ),
     sectors ( name, slug ),
     producer_specialties ( label, position ),
@@ -104,6 +105,7 @@ type ListRow = {
 };
 
 type DetailRow = ListRow & {
+    user_id: string | null;
     story: string;
     instagram: string | null;
     website: string | null;
@@ -142,6 +144,7 @@ function mapListRow(row: ListRow): ProducerListItem {
 function mapDetailRow(row: DetailRow): ProducerRecord {
     return {
         ...mapListRow(row),
+        userId: row.user_id,
         cityId: row.city_id,
         sectorId: row.sector_id,
         story: row.story,

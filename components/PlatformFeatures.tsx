@@ -71,7 +71,7 @@ export default function PlatformFeatures({
                                 Üreticileri Keşfet
                             </h3>
                             <p className="mt-3 max-w-sm text-sm leading-7 text-[#766575] md:text-base">
-                                Türkiye'nin farklı şehirlerindeki kadın üreticileri sektörlerine
+                                Türkiye&apos;nin farklı şehirlerindeki kadın üreticileri sektörlerine
                                 ve uzmanlık alanlarına göre keşfet.
                             </p>
                             <Button

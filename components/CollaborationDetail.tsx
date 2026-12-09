@@ -87,7 +87,7 @@ export default function CollaborationDetail({
                         >
                             <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-xs font-bold text-[#E6A7C4]">
                                 <Sparkles size={15} />
-                                {collaboration.type}
+                                Örnek ilan · {collaboration.type}
                             </div>
 
                             <h1 className="text-3xl font-bold leading-tight tracking-tight md:text-5xl">

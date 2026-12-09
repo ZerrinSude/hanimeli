@@ -4,7 +4,7 @@ Bu dosya sunum günü siteyi sıfırdan açmak, kapatmak ve bir şey ters giders
 hızlı çözmek için yazıldı. Komutların tamamı **proje klasöründe** çalıştırılır:
 
 ```
-C:\Users\idenfit\Downloads\bitirme-odevi-integration\bitirme-odevi-integration
+C:\Users\sude\hanimeli
 ```
 
 ---
@@ -40,20 +40,19 @@ npm run dev
 ```
 http://localhost:3000
 ```
-**Sunumdan önce şu 4 sayfayı bir kez gez:** Ana Sayfa → Üreticileri Keşfet →
-bir üretici profili → Hikâyeler. Dev modunda sayfalar ilk açılışta derlendiği
-için ilk tıklama 1–2 saniye sürer; önceden gezersen sunum sırasında anında
-açılır.
+**Sunumdan önce temel akışı prova et:** Ana Sayfa → Üreticileri Keşfet →
+bir üretici profili → Mesajlar → Topluluk → Üretici Panelim → Fırsatlar.
+Mesajlaşma için iki ayrı tarayıcı oturumu kullan. Üretici panelini bir üretici
+hesabıyla aç. Fırsatlar sayfasında etkinlik kartının kayıt formuna gittiğini
+kontrol et.
 
-### Opsiyonel — veriyi yenilemek gerekirse
-Veritabanı ve arama indeksi zaten dolu; normalde bu adıma gerek yok.
-Veriyi sıfırlamak istersen **bu sırayla**:
+### Opsiyonel — arama indeksini yenilemek gerekirse
+Mevcut verilerle sunum yaparken `npm run seed` çalıştırma. Bu komut demo
+kayıtlarını silip yeniden oluşturur. Yeni yayımlanan bir profilin aramada
+görünmesi gerekiyorsa yalnızca arama indeksini yenile:
 ```
-npm run seed       (Supabase'e 40 üreticiyi yeniden yazar)
-npm run reindex    (Elasticsearch'ü Supabase'e göre günceller)
+npm run reindex
 ```
-> ⚠️ `seed` sonrası `reindex` çalıştırmazsan arama eski veriyle çalışır.
-> İkisi her zaman bu sırayla, birlikte.
 
 ---
 
@@ -241,9 +240,9 @@ docker start hanimeli-es     ← geri aç (healthy olması ~30 sn)
 uzmanlık alanları ve iş birliği ilgi alanları tek Supabase sorgusuyla gelir.
 
 **Güvenlik anlatımı:**
-- Veritabanında RLS açık: herkes yalnızca `is_published = true` üreticileri
-  **okuyabilir**; yazma yalnızca seed script'inin service_role anahtarıyla
-  mümkün (anon anahtarla `INSERT`/`DELETE` denemesi **HTTP 401** döner).
+- Veritabanında RLS açık. Herkese açık liste yalnızca yayımlanan üreticileri
+  gösterir. Üreticiler kendi taslaklarına erişir ve panelden kendi profillerini
+  `save_producer_profile` fonksiyonuyla kaydeder.
 - Elasticsearch yalnızca `127.0.0.1:9200`'e bağlı, ağdan erişilemez;
   bağlantı yalnızca sunucu tarafında kurulur (`lib/search/client.ts` dosyası
   `import "server-only"` ile korumalı, yanlışlıkla tarayıcıya sızması
@@ -255,9 +254,7 @@ uzmanlık alanları ve iş birliği ilgi alanları tek Supabase sorgusuyla gelir
 
 ## 7. Bilinen durumlar (sunumdan önce bilmen iyi)
 
-1. **`npm run lint` 2 hata veriyor** — `components/Navbar.tsx:31` ve
-   `components/PlatformFeatures.tsx:74`. İkisi de bu çalışmadan önce de
-   vardı, kapsam dışı dosyalarda. Siteyi etkilemiyor.
+1. **Hesap ayarları ve şifre kurtarma sonraki aşamada.**
 2. **Ana sayfadaki üretici kartlarında fotoğraf yok** — fotoğraf yükleme
    sunum sonrasına bırakıldı; kartlar üreticinin kendi renk kodunu kullanıyor.
 3. **Fırsatlar bölümü canlı veri çekiyor ve çalışıyor.** TOBB kaynağı
@@ -282,7 +279,7 @@ uzmanlık alanları ve iş birliği ilgi alanları tek Supabase sorgusuyla gelir
 
 ## 8. Kapsam dışı (sunum sonrasına planlandı)
 
-- Giriş Yap / Üretici Ol formu ve kimlik doğrulama
+- Hesap ayarları ve şifre kurtarma
 - Admin / başvuru onay ekranı
 - İş birlikleri, fırsatlar ve hikâyeler için veritabanı tabloları
   (bu sayfalar hâlâ kod içindeki sabit verilerle çalışıyor; hikâyeler
