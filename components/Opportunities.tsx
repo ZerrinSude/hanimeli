@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Button from "@/components/ui/Button";
+import InViewReveal from "@/components/ui/InViewReveal";
 import { motion, AnimatePresence } from "motion/react";
 import {
     ArrowUpRight, ArrowRight, CalendarDays, GraduationCap, Handshake,
@@ -88,11 +89,7 @@ export default function Opportunities() {
     return (
         <section className="relative overflow-hidden bg-white px-6 py-20 md:py-24 lg:px-8">
             <div className="mx-auto max-w-7xl">
-                <motion.div
-                    initial={{ opacity: 0, y: 35 }} whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }} transition={{ duration: 0.7 }}
-                    className="mb-12 flex flex-col gap-7 lg:flex-row lg:items-end lg:justify-between"
-                >
+                <InViewReveal className="mb-12 flex flex-col gap-7 lg:flex-row lg:items-end lg:justify-between">
                     <div className="max-w-3xl">
                         <div className="mb-5 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.22em] text-[#AD477A]">
                             <span className="h-[2px] w-8 bg-[#AD477A]" />
@@ -111,7 +108,7 @@ export default function Opportunities() {
                         Tüm Fırsatları Gör
                         <ArrowUpRight size={18} className="transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
                     </Button>
-                </motion.div>
+                </InViewReveal>
 
                 <div className="mb-9 flex flex-wrap gap-3">
                     {categories.map((category) => (

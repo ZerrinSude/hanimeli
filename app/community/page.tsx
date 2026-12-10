@@ -33,7 +33,9 @@ import { motion } from "motion/react";
 
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import HanimeliPageIntro from "@/components/ui/HanimeliPageIntro";
 import CreatePostModal from "@/components/community/CreatePostModal";
+import { normalizeSearchText } from "@/lib/search/normalize-text";
 
 import {
     communityCategories,
@@ -67,6 +69,18 @@ const filters: CategoryFilter[] = [
 
 const loginUrl = "/giris?redirect=%2Fcommunity";
 
+function highlightSearchMatches(text: string, terms: string[]) {
+    if (terms.length === 0) return text;
+
+    return text.split(/(\s+)/).map((part, index) =>
+        terms.some((term) => normalizeSearchText(part).includes(term)) ? (
+            <mark key={index} className="rounded bg-[#FBE5EF] text-[#803158]">
+                {part}
+            </mark>
+        ) : part
+    );
+}
+
 export default function CommunityPage() {
     const router = useRouter();
 
@@ -81,6 +95,7 @@ export default function CommunityPage() {
         useState<CurrentUser | null>(null);
 
     const [authLoading, setAuthLoading] = useState(true);
+    const canCreatePost = !authLoading && currentUser?.role === "producer";
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
@@ -88,6 +103,7 @@ export default function CommunityPage() {
         useState<CategoryFilter>("Tümü");
 
     const [search, setSearch] = useState("");
+    const searchInputRef = useRef<HTMLInputElement>(null);
     const [modalOpen, setModalOpen] = useState(false);
 
     const [expandedComments, setExpandedComments] =
@@ -221,32 +237,28 @@ export default function CommunityPage() {
     }, [supabase, loadPosts, invalidatePostRequests]);
 
     // Arama ve kategori filtreleri.
+    const searchQuery = search.trim();
+    const searchTerms = useMemo(
+        () => normalizeSearchText(searchQuery).split(/\s+/).filter(Boolean),
+        [searchQuery]
+    );
+
     const filteredPosts = useMemo(() => {
-        const query = search
-            .trim()
-            .toLocaleLowerCase("tr-TR");
-
         return posts.filter((post) => {
-            const matchesCategory =
-                category === "Tümü" ||
-                post.category === category;
+            if (category !== "Tümü" && post.category !== category) return false;
+            if (searchTerms.length === 0) return true;
 
-            const searchableText = [
+            const searchableText = normalizeSearchText([
                 post.title,
                 post.content,
                 post.author,
                 post.business,
                 post.category,
-            ]
-                .join(" ")
-                .toLocaleLowerCase("tr-TR");
+            ].join(" "));
 
-            return (
-                matchesCategory &&
-                (!query || searchableText.includes(query))
-            );
+            return searchTerms.every((term) => searchableText.includes(term));
         });
-    }, [posts, category, search]);
+    }, [posts, category, searchTerms]);
 
     const toggleComments = (postId: string) => {
         setExpandedComments((current) =>
@@ -258,19 +270,7 @@ export default function CommunityPage() {
 
     // Gönderi oluşturma yetkisi.
     const handleCreatePost = () => {
-        if (authLoading) return;
-
-        if (!currentUser) {
-            router.push(loginUrl);
-            return;
-        }
-
-        if (currentUser.role !== "producer") {
-            setError(
-                "Gönderi oluşturma yalnızca üretici hesaplarına açıktır."
-            );
-            return;
-        }
+        if (!canCreatePost) return;
 
         setError("");
         setModalOpen(true);
@@ -372,7 +372,7 @@ export default function CommunityPage() {
             <Navbar />
 
             <CreatePostModal
-                open={modalOpen}
+                open={canCreatePost && modalOpen}
                 onClose={() => setModalOpen(false)}
                 onCreated={() => {
                     setSearch("");
@@ -382,39 +382,24 @@ export default function CommunityPage() {
                 }}
             />
 
-            <main className="min-h-screen bg-[#FFF7FA] pb-20 pt-28">
-                <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
-
-                    {/* ÜST BAŞLIK */}
-                    <div className="mb-9 flex flex-col justify-between gap-5 md:flex-row md:items-end">
-                        <div>
-                            <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-[#FBE5EF] px-4 py-2 text-xs font-bold tracking-wide text-[#AD477A]">
-                                <Sparkles size={15} />
-                                HANIMELİ TOPLULUĞU
-                            </div>
-
-                            <h1 className="text-3xl font-bold tracking-tight text-[#37243B] sm:text-4xl lg:text-[44px]">
-                                Birlikte daha güçlüyüz.
-                            </h1>
-
-                            <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-500">
-                                Sorularını paylaş, deneyimlerden ilham al
-                                ve senin gibi üreten kadınlarla bağlantı kur.
-                            </p>
-                        </div>
-
-                        {!authLoading &&
-                            currentUser?.role !== "customer" && (
-                                <button
-                                    type="button"
-                                    onClick={handleCreatePost}
-                                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-[#AD477A] px-5 py-3.5 text-sm font-bold text-white shadow-[0_10px_25px_rgba(173,71,122,0.16)] transition hover:bg-[#963A69]"
-                                >
-                                    <PenLine size={17} />
-                                    Gönderi Oluştur
-                                </button>
-                            )}
-                    </div>
+            <main className="min-h-screen bg-soft-bg pt-20">
+                <HanimeliPageIntro
+                    label="HANIMELİ TOPLULUĞU"
+                    icon={<Sparkles size={15} />}
+                    title="Birlikte daha güçlüyüz."
+                    description="Sorularını paylaş, deneyimlerden ilham al ve senin gibi üreten kadınlarla bağlantı kur."
+                    action={canCreatePost && (
+                        <button
+                            type="button"
+                            onClick={handleCreatePost}
+                            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full border border-[#E6A7C4]/40 bg-brand px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+                        >
+                            <PenLine size={17} aria-hidden="true" />
+                            Gönderi Oluştur
+                        </button>
+                    )}
+                />
+                <div className="mx-auto max-w-7xl px-5 pb-20 pt-6 sm:px-8 sm:pt-8 lg:px-10">
 
                     {/* HATA MESAJI */}
                     {error && (
@@ -443,7 +428,7 @@ export default function CommunityPage() {
                         <div className="min-w-0 space-y-5">
 
                             {/* ARAMA VE FİLTRE */}
-                            <div className="rounded-[22px] border border-[#F0DCE5] bg-white p-4 shadow-sm sm:p-5">
+                            <div className="rounded-[28px] border border-soft-border bg-white p-4 shadow-sm sm:p-5">
                                 <div className="relative">
                                     <Search
                                         size={19}
@@ -451,6 +436,8 @@ export default function CommunityPage() {
                                     />
 
                                     <input
+                                        ref={searchInputRef}
+                                        type="search"
                                         value={search}
                                         onChange={(event) =>
                                             setSearch(event.target.value)
@@ -489,16 +476,38 @@ export default function CommunityPage() {
                             </div>
 
                             {/* SONUÇ BİLGİSİ */}
-                            <div className="flex items-center justify-between px-1">
-                                <h2 className="text-sm font-bold text-[#37243B]">
-                                    Topluluk Paylaşımları
-                                </h2>
-
-                                <span className="text-xs text-slate-400">
-                                    {loading
-                                        ? "Yükleniyor..."
-                                        : `${filteredPosts.length} gönderi`}
-                                </span>
+                            <div className={searchTerms.length
+                                ? "flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-soft-border bg-white p-4"
+                                : "flex items-center justify-between px-1"}>
+                                {searchTerms.length ? (
+                                    <>
+                                        <div className="min-w-0">
+                                            <h2 className="text-sm font-bold text-heading">Arama sonuçları</h2>
+                                            <p role="status" className="mt-1 break-words text-sm text-muted-text">
+                                                <span className="font-semibold text-heading">“{searchQuery}”</span>
+                                                {loading ? " aranıyor…" : ` için ${filteredPosts.length} eşleşme`}
+                                                {category !== "Tümü" && ` · ${category}`}
+                                            </p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setSearch("");
+                                                searchInputRef.current?.focus();
+                                            }}
+                                            className="rounded-full border border-soft-border px-3 py-2 text-xs font-semibold text-brand hover:bg-soft-bg focus-visible:outline-2 focus-visible:outline-brand"
+                                        >
+                                            Aramayı temizle
+                                        </button>
+                                    </>
+                                ) : (
+                                    <>
+                                        <h2 className="text-sm font-bold text-heading">Topluluk Paylaşımları</h2>
+                                        <span role="status" className="text-xs text-muted-text">
+                                            {loading ? "Yükleniyor..." : `${filteredPosts.length} gönderi`}
+                                        </span>
+                                    </>
+                                )}
                             </div>
 
                             {/* YÜKLENİYOR */}
@@ -535,7 +544,7 @@ export default function CommunityPage() {
                                     </p>
 
                                     {posts.length === 0 ? (
-                                        currentUser?.role === "producer" && (
+                                        canCreatePost && (
                                             <button
                                                 type="button"
                                                 onClick={handleCreatePost}
@@ -580,7 +589,7 @@ export default function CommunityPage() {
                                                     0.25
                                                 ),
                                             }}
-                                            className="overflow-hidden rounded-[22px] border border-[#F0DCE5] bg-white shadow-[0_8px_30px_rgba(55,36,59,0.035)]"
+                                            className="overflow-hidden rounded-[28px] border border-soft-border bg-white shadow-[0_8px_30px_rgba(55,36,59,0.035)]"
                                         >
                                             <div className="p-5 sm:p-7">
 
@@ -599,11 +608,11 @@ export default function CommunityPage() {
 
                                                         <div className="min-w-0">
                                                             <h3 className="truncate text-sm font-bold text-[#37243B]">
-                                                                {post.author}
+                                                                {highlightSearchMatches(post.author, searchTerms)}
                                                             </h3>
 
                                                             <p className="mt-1 truncate text-xs text-slate-400">
-                                                                {post.business}
+                                                                {highlightSearchMatches(post.business, searchTerms)}
                                                                 {" · "}
                                                                 {post.time}
                                                             </p>
@@ -612,7 +621,7 @@ export default function CommunityPage() {
 
                                                     <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
                                                         <span className="rounded-full bg-[#FFF0F6] px-3 py-1.5 text-[11px] font-semibold text-[#AD477A]">
-                                                            {post.category}
+                                                            {highlightSearchMatches(post.category, searchTerms)}
                                                         </span>
 
                                                         {isOwner && (
@@ -635,23 +644,21 @@ export default function CommunityPage() {
                                                 {/* İÇERİK */}
                                                 <div className="mt-5">
                                                     <h3 className="break-words text-lg font-bold leading-snug text-[#37243B] sm:text-xl">
-                                                        {post.title}
+                                                        {highlightSearchMatches(post.title, searchTerms)}
                                                     </h3>
 
                                                     <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-slate-600">
-                                                        {post.content}
+                                                        {highlightSearchMatches(post.content, searchTerms)}
                                                     </p>
                                                 </div>
 
                                                 {/* ETKİLEŞİMLER */}
                                                 <div className="mt-6 flex flex-wrap items-center gap-5 border-t border-[#F4E6ED] pt-4">
 
+                                                    {currentUser && !authLoading ? (
                                                     <button
                                                         type="button"
-                                                        disabled={
-                                                            authLoading ||
-                                                            busyAction !== null
-                                                        }
+                                                        disabled={busyAction !== null}
                                                         onClick={() =>
                                                             handleLike(post)
                                                         }
@@ -685,6 +692,12 @@ export default function CommunityPage() {
 
                                                         <span>{post.likes}</span>
                                                     </button>
+                                                    ) : (
+                                                        <span className="flex items-center gap-2 text-sm text-slate-500">
+                                                            <Heart size={19} aria-hidden="true" />
+                                                            {post.likes} beğeni
+                                                        </span>
+                                                    )}
 
                                                     <button
                                                         type="button"
@@ -709,10 +722,10 @@ export default function CommunityPage() {
 
                                                     {!authLoading &&
                                                         !currentUser && (
-                                                            <span className="ml-auto flex items-center gap-1.5 text-[11px] text-slate-400">
-                                                                <LockKeyhole size={13} />
+                                                            <Link href={loginUrl} className="ml-auto flex items-center gap-1.5 text-xs font-semibold text-brand hover:underline">
+                                                                <LockKeyhole size={13} aria-hidden="true" />
                                                                 Etkileşim için giriş yap
-                                                            </span>
+                                                            </Link>
                                                         )}
                                                 </div>
                                             </div>
@@ -853,7 +866,7 @@ export default function CommunityPage() {
                         <aside className="space-y-5">
 
                             {/* HOŞ GELDİN */}
-                            <div className="overflow-hidden rounded-[22px] bg-[#37243B] p-6 text-white">
+                            <div className="overflow-hidden rounded-[28px] bg-heading p-6 text-white">
                                 <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10">
                                     <UsersRound
                                         size={25}
@@ -873,7 +886,7 @@ export default function CommunityPage() {
                                 </p>
 
                                 {!authLoading &&
-                                    (currentUser?.role === "producer" ? (
+                                    (canCreatePost ? (
                                         <button
                                             type="button"
                                             onClick={handleCreatePost}

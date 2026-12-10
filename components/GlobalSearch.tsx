@@ -16,6 +16,7 @@ import {
 
 import { mockCollaborations } from "@/data/mockCollaborations";
 import type { Opportunity } from "@/lib/opportunities/types";
+import { normalizeSearchText } from "@/lib/search/normalize-text";
 
 type SearchItem = {
     id: string;
@@ -73,14 +74,6 @@ const categoryDetails = {
     collaboration: { label: "İş Birliği", icon: Handshake },
     opportunity: { label: "Duyuru", icon: Lightbulb },
 };
-
-function normalizeText(value: string) {
-    return value
-        .toLocaleLowerCase("tr-TR")
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/ı/g, "i");
-}
 
 export default function GlobalSearch(props: GlobalSearchProps) {
     const pathname = usePathname();
@@ -147,7 +140,7 @@ function SearchMenu({
         };
     }, [open]);
 
-    const normalizedQuery = normalizeText(query.trim());
+    const normalizedQuery = normalizeSearchText(query.trim());
 
     // Üreticileri yeni backend API'sinden getir.
     useEffect(() => {
@@ -227,13 +220,13 @@ function SearchMenu({
     // İş birliği ve duyuruları yerel verilerde ara.
     const staticResults = normalizedQuery
         ? staticSearchItems.filter((item) =>
-            normalizeText(item.keywords).includes(normalizedQuery)
+            normalizeSearchText(item.keywords).includes(normalizedQuery)
         )
         : [];
 
     const opportunityResults: SearchItem[] = (opportunities ?? []).flatMap((item) => {
         const keywords = [item.title, item.source, item.category, item.audienceNote].join(" ");
-        if (!normalizedQuery || !normalizeText(keywords).includes(normalizedQuery)) return [];
+        if (!normalizedQuery || !normalizeSearchText(keywords).includes(normalizedQuery)) return [];
         return [{
             id: `opportunity-${item.url}`,
             title: item.title,

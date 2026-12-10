@@ -19,6 +19,7 @@ import {
 
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import HanimeliPageIntro from "@/components/ui/HanimeliPageIntro";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type Profile = {
@@ -455,35 +456,19 @@ function MessagesWorkspace({
         <>
             <Navbar />
 
-            <main className="min-h-screen bg-[#FFF5F8] px-4 pb-12 pt-28 sm:px-6 lg:px-10">
-                <div className="mx-auto max-w-7xl">
-
-                    {/* Sayfa başlığı */}
-                    <div className="mb-7">
-                        <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-[#FBE5EF] px-3 py-1.5 text-xs font-semibold text-[#AD477A]">
-                            <MessageCircle size={15} />
-                            HANIMELİ MESAJLAR
-                        </div>
-
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                            <div>
-                                <h1 className="text-3xl font-bold tracking-tight text-[#37243B] md:text-4xl">
-                                    Mesajlarım
-                                </h1>
-
-                                <p className="mt-2 text-sm text-slate-500">
-                                    Üreticilerle iletişim kur, yeni iş
-                                    birliklerine ilk adımı at.
-                                </p>
-                            </div>
-
-                            {totalUnread > 0 && (
-                                <span className="rounded-full border border-[#F0D3DF] bg-white px-4 py-2 text-xs font-semibold text-[#AD477A]">
-                                    {totalUnread} okunmamış mesaj
-                                </span>
-                            )}
-                        </div>
-                    </div>
+            <main className="min-h-screen bg-soft-bg pt-20">
+                <HanimeliPageIntro
+                    label="HANIMELİ MESAJLAR"
+                    icon={<MessageCircle size={15} />}
+                    title="Mesajlarım"
+                    description="Üreticilerle iletişim kur, yeni iş birliklerine ilk adımı at."
+                    action={totalUnread > 0 && (
+                        <span className="rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold text-[#F4C7DB]">
+                            {totalUnread} okunmamış mesaj
+                        </span>
+                    )}
+                />
+                <div className="mx-auto max-w-7xl px-5 pb-12 pt-6 sm:px-8 sm:pt-8 lg:px-10">
 
                     {error && (
                         <div
@@ -495,7 +480,7 @@ function MessagesWorkspace({
                     )}
 
                     {/* Mesajlaşma paneli */}
-                    <div className="grid h-[min(680px,calc(100dvh-145px))] min-h-[420px] overflow-hidden rounded-[26px] border border-[#F0D3DF] bg-white shadow-[0_20px_65px_rgba(55,36,59,0.07)] md:grid-cols-[330px_minmax(0,1fr)] lg:grid-cols-[370px_minmax(0,1fr)]">
+                    <div className="grid h-[min(680px,calc(100dvh-145px))] min-h-[420px] overflow-hidden rounded-[28px] border border-soft-border bg-white shadow-[0_16px_50px_rgba(55,36,59,0.07)] md:grid-cols-[330px_minmax(0,1fr)] lg:grid-cols-[370px_minmax(0,1fr)]">
 
                         {/* Konuşma listesi */}
                         <aside

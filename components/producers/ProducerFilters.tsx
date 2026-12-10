@@ -18,6 +18,7 @@ import { ChevronDown, FilterX, Search, SlidersHorizontal } from "lucide-react";
 import { capacityLabels } from "@/data/mockProducers";
 import type { FilterOption } from "@/lib/repositories/producers";
 import type { FacetMap } from "@/lib/search/producers";
+import SearchResultSummary from "@/components/search/SearchResultSummary";
 
 const DEBOUNCE_MS = 300;
 
@@ -41,6 +42,7 @@ function optionLabel(name: string, count: number): string {
 
 export default function ProducerFilters({
     query,
+    total,
     city,
     sector,
     capacity,
@@ -49,6 +51,7 @@ export default function ProducerFilters({
     facets,
 }: {
     query: string;
+    total: number;
     city: string;
     sector: string;
     capacity: string;
@@ -65,6 +68,7 @@ export default function ProducerFilters({
     const searchParams = useSearchParams();
 
     const [term, setTerm] = useState(query);
+    const searchInputRef = useRef<HTMLInputElement>(null);
     const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     // Bileşen kaldırılırken bekleyen zamanlayıcıyı temizle.
@@ -78,6 +82,10 @@ export default function ProducerFilters({
 
     const applyParams = useCallback(
         (updates: Record<string, string>) => {
+            if (debounceRef.current) {
+                clearTimeout(debounceRef.current);
+                debounceRef.current = null;
+            }
             const next = new URLSearchParams(searchParams.toString());
 
             for (const [key, value] of Object.entries(updates)) {
@@ -109,7 +117,7 @@ export default function ProducerFilters({
         }
 
         debounceRef.current = setTimeout(() => {
-            applyParams({ q: value });
+            applyParams({ q: value.trim() });
         }, DEBOUNCE_MS);
     };
 
@@ -153,6 +161,7 @@ export default function ProducerFilters({
 
                         <input
                             id="producer-search"
+                            ref={searchInputRef}
                             type="search"
                             value={term}
                             onChange={(event) => onTermChange(event.target.value)}
@@ -175,7 +184,7 @@ export default function ProducerFilters({
                             id="producer-city"
                             value={city}
                             onChange={(event) =>
-                                applyParams({ city: event.target.value })
+                                applyParams({ q: term.trim(), city: event.target.value })
                             }
                             className={selectClassName}
                         >
@@ -221,7 +230,7 @@ export default function ProducerFilters({
                             id="producer-sector"
                             value={sector}
                             onChange={(event) =>
-                                applyParams({ sector: event.target.value })
+                                applyParams({ q: term.trim(), sector: event.target.value })
                             }
                             className={selectClassName}
                         >
@@ -269,7 +278,7 @@ export default function ProducerFilters({
                             id="producer-capacity"
                             value={capacity}
                             onChange={(event) =>
-                                applyParams({ capacity: event.target.value })
+                                applyParams({ q: term.trim(), capacity: event.target.value })
                             }
                             className={selectClassName}
                         >
@@ -307,6 +316,19 @@ export default function ProducerFilters({
                     </div>
                 </div>
             </div>
+
+            {term.trim() && (
+                <SearchResultSummary
+                    className="mt-5"
+                    query={term.trim()}
+                    count={term.trim() === query.trim() ? total : null}
+                    onClear={() => {
+                        setTerm("");
+                        applyParams({ q: "" });
+                        searchInputRef.current?.focus();
+                    }}
+                />
+            )}
 
             {hasActiveFilters && (
                 <div className="mt-5 flex justify-end">

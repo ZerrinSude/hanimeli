@@ -1,12 +1,16 @@
 
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import Button from "@/components/ui/Button";
+import InViewReveal from "@/components/ui/InViewReveal";
+import SearchResultSummary from "@/components/search/SearchResultSummary";
+import SearchTermHighlight from "@/components/search/SearchTermHighlight";
+import { normalizeSearchText } from "@/lib/search/normalize-text";
 import { mockCollaborations } from "@/data/mockCollaborations";
 import {
     ArrowRight,
@@ -29,6 +33,9 @@ const collaborations = mockCollaborations;
 
 export default function CollaborationsPage() {
     const [search, setSearch] = useState("");
+    const searchInputRef = useRef<HTMLInputElement>(null);
+    const searchQuery = search.trim();
+    const terms = useMemo(() => normalizeSearchText(searchQuery).split(/\s+/).filter(Boolean), [searchQuery]);
     const [category, setCategory] = useState("All");
     const [type, setType] = useState("All");
 
@@ -41,27 +48,23 @@ export default function CollaborationsPage() {
     ];
 
     const filteredCollaborations = useMemo(() => {
-        const query = search.trim().toLocaleLowerCase("tr-TR");
-
         return collaborations.filter((item) => {
-            const searchableText = [
+            const searchableText = normalizeSearchText([
                 item.title,
                 item.brand,
                 item.city,
                 item.category,
                 item.type,
                 item.description,
-            ]
-                .join(" ")
-                .toLocaleLowerCase("tr-TR");
+            ].join(" "));
 
             return (
-                searchableText.includes(query) &&
+                terms.every((term) => searchableText.includes(term)) &&
                 (category === "All" || item.category === category) &&
                 (type === "All" || item.type === type)
             );
         });
-    }, [search, category, type]);
+    }, [terms, category, type]);
 
     const hasFilters =
         search.trim() !== "" ||
@@ -85,17 +88,11 @@ export default function CollaborationsPage() {
 
             <main className="min-h-screen bg-[#FFF5F8] pt-20">
                 {/* Hero */}
-                <section className="relative overflow-hidden bg-[#37243B] px-6 py-20 text-white md:py-24 lg:px-8">
-                    <div className="pointer-events-none absolute -right-32 -top-32 h-[430px] w-[430px] rounded-full bg-[#AD477A]/30 blur-[110px]" />
-                    <div className="pointer-events-none absolute -bottom-40 left-1/3 h-80 w-80 rounded-full bg-[#E6A7C4]/10 blur-[100px]" />
+                <section className="relative isolate overflow-hidden bg-heading px-5 py-10 text-white sm:px-8 sm:py-14 lg:px-10">
+                    <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[url('/hanimeli-hero-background.svg')] bg-cover bg-right" />
 
                     <div className="relative mx-auto max-w-7xl">
-                        <motion.div
-                            initial={{ opacity: 0, y: 25 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.6 }}
-                            className="max-w-3xl"
-                        >
+                        <InViewReveal className="max-w-3xl">
                             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-[0.16em] text-[#F5CEDF]">
                                 <Sparkles size={15} />
                                 BİRLİKTE ÜRETİM AĞI
@@ -131,7 +128,7 @@ export default function CollaborationsPage() {
                                     Yeni Bağlantılar
                                 </div>
                             </div>
-                        </motion.div>
+                        </InViewReveal>
                     </div>
                 </section>
 
@@ -193,6 +190,7 @@ export default function CollaborationsPage() {
 
                                         <input
                                             id="collaboration-search"
+                                            ref={searchInputRef}
                                             type="search"
                                             value={search}
                                             onChange={(event) =>
@@ -285,6 +283,18 @@ export default function CollaborationsPage() {
                             )}
                         </div>
 
+                        {searchQuery && (
+                            <SearchResultSummary
+                                className="mb-6"
+                                query={searchQuery}
+                                count={filteredCollaborations.length}
+                                onClear={() => {
+                                    setSearch("");
+                                    searchInputRef.current?.focus();
+                                }}
+                            />
+                        )}
+
                         {/* Cards */}
                         {filteredCollaborations.length > 0 ? (
                             <motion.div
@@ -309,31 +319,31 @@ export default function CollaborationsPage() {
                                             </div>
 
                                             <span className="rounded-full bg-[#FCE8F0] px-4 py-2 text-xs font-bold text-[#AD477A]">
-                                                {item.type}
+                                                <SearchTermHighlight text={item.type} terms={terms} />
                                             </span>
                                         </div>
 
                                         <p className="text-xs font-bold uppercase tracking-[0.15em] text-[#AD477A]">
-                                            {item.brand}
+                                            <SearchTermHighlight text={item.brand} terms={terms} />
                                         </p>
 
                                         <h3 className="mt-3 text-xl font-bold leading-snug text-[#37243B] md:text-2xl">
-                                            {item.title}
+                                            <SearchTermHighlight text={item.title} terms={terms} />
                                         </h3>
 
                                         <p className="mt-4 text-sm leading-7 text-slate-600">
-                                            {item.description}
+                                            <SearchTermHighlight text={item.description} terms={terms} />
                                         </p>
 
                                         <div className="mt-auto flex flex-wrap gap-2 pt-6">
                                             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF0F5] px-3 py-2 text-xs text-[#766575]">
                                                 <MapPin size={14} />
-                                                {item.city}
+                                                <SearchTermHighlight text={item.city} terms={terms} />
                                             </span>
 
                                             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF0F5] px-3 py-2 text-xs text-[#766575]">
                                                 <Building2 size={14} />
-                                                {item.category}
+                                                <SearchTermHighlight text={item.category} terms={terms} />
                                             </span>
 
                                             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF0F5] px-3 py-2 text-xs text-[#766575]">

@@ -4,6 +4,7 @@
 import Link from "next/link";
 import Button from "@/components/ui/Button";
 import DemoBadge from "@/components/DemoBadge";
+import InViewReveal from "@/components/ui/InViewReveal";
 import { motion } from "motion/react";
 import type { ProducerListItem } from "@/lib/repositories/producers";
 import {
@@ -31,13 +32,7 @@ export default function FeaturedProducers({
             <div className="mx-auto max-w-7xl">
                 {/* Section heading */}
                 <div className="mb-12 flex flex-col gap-7 md:flex-row md:items-end md:justify-between">
-                    <motion.div
-                        initial={{ opacity: 0, y: 35 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 0.7 }}
-                        className="max-w-2xl"
-                    >
+                    <div className="max-w-2xl">
                         <div className="mb-5 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.22em] text-[#AD477A]">
                             <span className="h-[2px] w-8 bg-[#AD477A]" />
                             TOPLULUĞUMUZDAN
@@ -56,7 +51,7 @@ export default function FeaturedProducers({
                             kadınların hikâyelerini, çalışmalarını
                             ve iş birliği hedeflerini keşfet.
                         </p>
-                    </motion.div>
+                    </div>
 
                     <Button
                         href="/producers"
@@ -73,21 +68,13 @@ export default function FeaturedProducers({
                 </div>
 
                 {/* Producer cards */}
-                <div className="grid gap-7 md:grid-cols-2">
+                <InViewReveal className="grid gap-7 md:grid-cols-2">
                     {producers.map((producer, index) => {
                         const image = producerImages[index];
 
                         return (
-                            <motion.article
+                            <article
                                 key={producer.slug}
-                                initial={{ opacity: 0, y: 45 }}
-                                whileInView={{ opacity: 1, y: 0 }}
-                                viewport={{ once: true, amount: 0.15 }}
-                                transition={{
-                                    duration: 0.65,
-                                    delay: index * 0.12,
-                                    ease: "easeOut",
-                                }}
                                 className="group overflow-hidden rounded-[28px] border border-[#F0D3DF] bg-white transition-all duration-500 hover:-translate-y-1 hover:shadow-[0_25px_70px_rgba(173,71,122,0.14)]"
                             >
                                 <Link
@@ -172,10 +159,10 @@ export default function FeaturedProducers({
                                         </div>
                                     </div>
                                 </Link>
-                            </motion.article>
+                            </article>
                         );
                     })}
-                </div>
+                </InViewReveal>
 
                 {/* Bottom note */}
                 <motion.div

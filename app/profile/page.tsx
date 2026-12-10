@@ -20,7 +20,7 @@ import {
 
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import AccountPageHeader from "@/components/ui/AccountPageHeader";
+import HanimeliPageIntro from "@/components/ui/HanimeliPageIntro";
 import Button from "@/components/ui/Button";
 
 import {
@@ -262,10 +262,14 @@ export default function ProfilePage() {
         <>
             <Navbar />
 
-            <main className="min-h-screen bg-soft-bg pb-20 pt-28">
-                <div className="mx-auto max-w-6xl px-5 sm:px-8 lg:px-10">
-
-                    <AccountPageHeader title="Profilim" description="Hesap bilgilerini ve topluluktaki etkinliklerini görüntüle." />
+            <main className="min-h-screen bg-soft-bg pt-20">
+                <HanimeliPageIntro
+                    label="HANIMELİ HESABIM"
+                    icon={<UserRound size={15} />}
+                    title="Profilim"
+                    description="Hesap bilgilerini ve topluluktaki etkinliklerini görüntüle."
+                />
+                <div className="mx-auto max-w-7xl px-5 pb-20 pt-6 sm:px-8 sm:pt-8 lg:px-10">
 
                     {loading ? (
                         <div className="rounded-[24px] border border-[#F0DCE5] bg-white px-6 py-20 text-center">

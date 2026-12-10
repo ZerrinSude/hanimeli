@@ -10,7 +10,7 @@ import {
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import Button from "@/components/ui/Button";
-import FadeIn from "@/components/ui/FadeIn";
+import InViewReveal from "@/components/ui/InViewReveal";
 import ProducerFilters from "@/components/producers/ProducerFilters";
 import ProducerGrid from "@/components/producers/ProducerGrid";
 import Pagination from "@/components/producers/Pagination";
@@ -78,11 +78,11 @@ export default async function ProducersPage({
 
             <main className="min-h-screen bg-[#FFF5F8] pt-20">
                 {/* Hero */}
-                <section className="relative overflow-hidden bg-[#37243B] px-6 py-20 text-white md:py-24 lg:px-8">
-                    <div className="pointer-events-none absolute -right-32 -top-32 h-[420px] w-[420px] rounded-full bg-[#AD477A]/30 blur-[110px]" />
+                <section className="relative isolate overflow-hidden bg-heading px-5 py-10 text-white sm:px-8 sm:py-14 lg:px-10">
+                    <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[url('/hanimeli-hero-background.svg')] bg-cover bg-right" />
 
                     <div className="relative mx-auto max-w-7xl">
-                        <FadeIn className="max-w-3xl">
+                        <InViewReveal className="max-w-3xl">
                             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-[0.16em] text-[#F5CEDF]">
                                 <Sparkles size={15} />
                                 HANIMELİ ÜRETİCİ AĞI
@@ -100,7 +100,7 @@ export default async function ProducersPage({
                                 yeni bağlantılar kur ve birlikte büyümenin
                                 yollarını bul.
                             </p>
-                        </FadeIn>
+                        </InViewReveal>
                     </div>
                 </section>
 
@@ -132,6 +132,7 @@ export default async function ProducersPage({
 
                         <ProducerFilters
                             query={params.query}
+                            total={result.total}
                             city={params.city}
                             sector={params.sector}
                             capacity={params.capacity}

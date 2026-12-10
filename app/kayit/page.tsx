@@ -17,7 +17,7 @@ import {
 
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import AnimatedProducerCollage from "@/components/auth/AnimatedProducerCollage";
+import AuthVisualPanel from "@/components/auth/AuthVisualPanel";
 
 type AccountRole = "producer" | "customer";
 
@@ -157,47 +157,16 @@ export default function RegisterPage() {
         <>
             <Navbar />
 
-            <main className="bg-[#FFF5F8] pt-20">
+            <main className="bg-soft-bg pt-20">
                 <div className="grid min-h-[calc(100dvh-80px)] grid-cols-1 lg:grid-cols-2">
 
-                    {/* SOL TANITIM ALANI */}
-                    <section className="relative hidden min-w-0 flex-col justify-center overflow-hidden bg-gradient-to-b from-[#37243B] via-[#37243B] to-[#302035] px-10 py-8 text-white lg:flex xl:px-16">
-                        {/* Arka plan efektleri */}
-                        <div className="pointer-events-none absolute -left-32 -top-32 h-80 w-80 rounded-full bg-[#AD477A]/20 blur-[100px]" />
-
-                        <div className="pointer-events-none absolute -bottom-32 -right-20 h-80 w-80 rounded-full bg-[#E6A7C4]/10 blur-[100px]" />
-
-                        <div className="relative z-10 mx-auto w-full max-w-[500px]">
-
-                            {/* Üst etiket */}
-                            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#E6A7C4]/25 bg-white/10 px-4 py-2 text-xs font-semibold tracking-wider text-[#F3BDD5]">
-                                HANIMELİ TOPLULUĞUNA KATIL
-                            </div>
-
-                            {/* Kısaltılmış başlık */}
-                            <h1 className="max-w-lg text-4xl font-bold leading-[1.18] tracking-tight xl:text-[44px]">
-                                Birlikte üret,
-                                <br />
-                                <span className="text-[#E6A7C4]">
-                                    paylaş ve büyü.
-                                </span>
-                            </h1>
-
-                            <p className="mt-4 max-w-md text-sm leading-7 text-[#E5CEDB]">
-                                Hanımeli&apos;nde yeni bağlantılar kur,
-                                ilham veren üreticileri keşfet.
-                            </p>
-
-                            {/* Animasyonlu fotoğraf kolajı */}
-                            <div className="mt-2">
-                                <AnimatedProducerCollage />
-                            </div>
-
-                            <p className="mt-1 text-center text-xs tracking-wide text-[#E6A7C4]">
-                                Her üretimin bir hikâyesi var.
-                            </p>
-                        </div>
-                    </section>
+                    <AuthVisualPanel
+                        label="HANIMELİ TOPLULUĞUNA KATIL"
+                        title="Birlikte üret,"
+                        accent="paylaş ve büyü."
+                        description="Hanımeli’nde yeni bağlantılar kur, ilham veren üreticileri keşfet."
+                        caption="Her üretimin bir hikâyesi var."
+                    />
 
                     {/* SAĞ KAYIT FORMU */}
                     <section className="flex min-w-0 items-center justify-center px-5 py-6 sm:px-8 lg:px-10 xl:px-14">
@@ -205,9 +174,9 @@ export default function RegisterPage() {
 
                             {/* Form başlığı */}
                             <div className="mb-4">
-                                <h2 className="text-3xl font-bold tracking-tight text-[#37243B]">
+                                <h1 className="text-3xl font-bold tracking-[-0.045em] text-heading md:text-4xl">
                                     Hesap Oluştur
-                                </h2>
+                                </h1>
 
                                 <p className="mt-1.5 text-sm text-slate-500">
                                     Hanımeli topluluğuna katılmak için

@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import {
     ArrowRight,
@@ -23,6 +23,10 @@ import {
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import Button from "@/components/ui/Button";
+import InViewReveal from "@/components/ui/InViewReveal";
+import SearchResultSummary from "@/components/search/SearchResultSummary";
+import SearchTermHighlight from "@/components/search/SearchTermHighlight";
+import { normalizeSearchText } from "@/lib/search/normalize-text";
 
 import type {
     Opportunity,
@@ -76,6 +80,9 @@ export default function OpportunitiesPage() {
     const [error, setError] = useState<string | null>(null);
 
     const [search, setSearch] = useState("");
+    const searchInputRef = useRef<HTMLInputElement>(null);
+    const searchQuery = search.trim();
+    const terms = useMemo(() => normalizeSearchText(searchQuery).split(/\s+/).filter(Boolean), [searchQuery]);
     const [category, setCategory] = useState("All");
 
     useEffect(() => {
@@ -145,28 +152,22 @@ export default function OpportunitiesPage() {
     );
 
     const filteredOpportunities = useMemo(() => {
-        const query = search
-            .trim()
-            .toLocaleLowerCase("tr-TR");
-
         return opportunities.filter((item) => {
-            const searchableText = [
+            const searchableText = normalizeSearchText([
                 item.title,
                 item.source,
                 item.category,
                 item.audienceNote ?? "",
                 item.applicationNote ?? "",
-            ]
-                .join(" ")
-                .toLocaleLowerCase("tr-TR");
+            ].join(" "));
 
             return (
-                searchableText.includes(query) &&
+                terms.every((term) => searchableText.includes(term)) &&
                 (category === "All" ||
                     item.category === category)
             );
         });
-    }, [opportunities, search, category]);
+    }, [opportunities, terms, category]);
 
     const sortedOpportunities = useMemo(
         () =>
@@ -198,18 +199,11 @@ export default function OpportunitiesPage() {
 
             <main className="min-h-screen bg-[#FFF5F8] pt-20">
                 {/* Hero */}
-                <section className="relative overflow-hidden bg-[#37243B] px-6 py-20 text-white md:py-24 lg:px-8">
-                    <div className="pointer-events-none absolute -right-32 -top-32 h-[430px] w-[430px] rounded-full bg-[#AD477A]/30 blur-[110px]" />
-
-                    <div className="pointer-events-none absolute -bottom-40 left-1/3 h-80 w-80 rounded-full bg-[#E6A7C4]/10 blur-[100px]" />
+                <section className="relative isolate overflow-hidden bg-heading px-5 py-10 text-white sm:px-8 sm:py-14 lg:px-10">
+                    <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[url('/hanimeli-hero-background.svg')] bg-cover bg-right" />
 
                     <div className="relative mx-auto max-w-7xl">
-                        <motion.div
-                            initial={{ opacity: 0, y: 25 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.6 }}
-                            className="max-w-3xl"
-                        >
+                        <InViewReveal className="max-w-3xl">
                             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-[0.16em] text-[#F2C9DC]">
                                 <Sparkles size={15} />
                                 GELİŞİM VE DESTEK FIRSATLARI
@@ -255,7 +249,7 @@ export default function OpportunitiesPage() {
                                     Destek Programları
                                 </div>
                             </div>
-                        </motion.div>
+                        </InViewReveal>
                     </div>
                 </section>
 
@@ -322,6 +316,7 @@ export default function OpportunitiesPage() {
 
                                         <input
                                             id="opportunity-search"
+                                            ref={searchInputRef}
                                             type="search"
                                             value={search}
                                             onChange={(event) =>
@@ -389,6 +384,18 @@ export default function OpportunitiesPage() {
                                 </div>
                             )}
                         </div>
+
+                        {searchQuery && !error && (
+                            <SearchResultSummary
+                                className="mb-6"
+                                query={searchQuery}
+                                count={loading ? null : filteredOpportunities.length}
+                                onClear={() => {
+                                    setSearch("");
+                                    searchInputRef.current?.focus();
+                                }}
+                            />
+                        )}
 
                         {/* Loading */}
                         {loading ? (
@@ -482,22 +489,22 @@ export default function OpportunitiesPage() {
                                                     )}
 
                                                     <span className="rounded-full bg-[#FFF0F5] px-4 py-2 text-xs font-bold text-[#AD477A]">
-                                                        {item.category}
+                                                        <SearchTermHighlight text={item.category} terms={terms} />
                                                     </span>
                                                 </div>
                                             </div>
 
                                             <p className="text-xs font-bold uppercase tracking-[0.15em] text-[#AD477A]">
-                                                {item.source}
+                                                <SearchTermHighlight text={item.source} terms={terms} />
                                             </p>
 
                                             <h3 className="mt-3 text-xl font-bold leading-snug text-[#37243B] md:text-2xl">
-                                                {item.title}
+                                                <SearchTermHighlight text={item.title} terms={terms} />
                                             </h3>
 
                                             {item.audienceNote && (
                                                 <p className="mt-4 text-sm leading-7 text-slate-600">
-                                                    {item.audienceNote}
+                                                    <SearchTermHighlight text={item.audienceNote} terms={terms} />
                                                 </p>
                                             )}
 
@@ -539,9 +546,7 @@ export default function OpportunitiesPage() {
 
                                             {item.applicationNote && (
                                                 <p className="mt-4 text-xs leading-6 text-slate-400">
-                                                    {
-                                                        item.applicationNote
-                                                    }
+                                                    <SearchTermHighlight text={item.applicationNote} terms={terms} />
                                                 </p>
                                             )}
                                         </motion.article>

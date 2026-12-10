@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import Button from "@/components/ui/Button";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import type { ProducerListItem } from "@/lib/repositories/producers";
 import {
     ArrowUpRight,
@@ -15,95 +15,75 @@ import {
     TrendingUp,
 } from "lucide-react";
 
+const titleLines = ["Üreten Kadınlar.", "Güçlenen Gelecek."] as const;
+
+function HeroTitle() {
+    const reduceMotion = useReducedMotion();
+
+    return (
+        <h1
+            aria-label={titleLines.join(" ")}
+            className="max-w-[650px] text-[clamp(3.2rem,5vw,5.5rem)] font-bold leading-[1.08] tracking-[-0.055em]"
+        >
+            {titleLines.map((line, lineIndex) => (
+                <span key={line} aria-hidden="true" className="block">
+                    {line.split(" ").map((word, wordIndex) => (
+                        <span key={word}>
+                            {wordIndex > 0 ? " " : null}
+                            <motion.span
+                                initial={reduceMotion ? false : { opacity: 0.78, filter: "blur(1.5px)", y: 5 }}
+                                animate={{ opacity: 1, filter: "blur(0px)", y: 0 }}
+                                transition={{ duration: 0.34, delay: (lineIndex * 2 + wordIndex) * 0.045, ease: "easeOut" }}
+                                className={`inline-block motion-reduce:transform-none! motion-reduce:opacity-100! motion-reduce:filter-none! ${
+                                    lineIndex === 1 ? "bg-gradient-to-r from-[#E6A7C4] via-[#F3C7D9] to-[#FFF0F5] bg-clip-text text-transparent" : ""
+                                }`}
+                            >
+                                {word}
+                            </motion.span>
+                        </span>
+                    ))}
+                </span>
+            ))}
+        </h1>
+    );
+}
+
 export default function Hero({
     producers,
 }: {
     /** Önizleme kutusunda gösterilecek üreticiler (en fazla 3). */
     producers: ProducerListItem[];
 }) {
+    const reduceMotion = useReducedMotion();
+
     return (
         <section className="relative isolate min-h-[650px] overflow-hidden bg-[#37243B] text-white">
-            {/* Background glow */}
-            <motion.div
-                aria-hidden="true"
-                animate={{
-                    x: [0, 65, 0],
-                    y: [0, -35, 0],
-                    scale: [1, 1.15, 1],
-                }}
-                transition={{
-                    duration: 14,
-                    repeat: Infinity,
-                    ease: "easeInOut",
-                }}
-                className="pointer-events-none absolute -right-32 top-0 h-[520px] w-[520px] rounded-full bg-[#AD477A]/35 blur-[110px]"
-            />
-
-            <motion.div
-                aria-hidden="true"
-                animate={{
-                    x: [0, -35, 0],
-                    y: [0, 50, 0],
-                }}
-                transition={{
-                    duration: 17,
-                    repeat: Infinity,
-                    ease: "easeInOut",
-                }}
-                className="pointer-events-none absolute -bottom-52 left-1/4 h-[480px] w-[480px] rounded-full bg-[#E6A7C4]/20 blur-[120px]"
-            />
-
             <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 opacity-[0.08]"
-                style={{
-                    backgroundImage:
-                        "linear-gradient(#ffffff 1px, transparent 1px), linear-gradient(90deg, #ffffff 1px, transparent 1px)",
-                    backgroundSize: "65px 65px",
-                }}
+                className="pointer-events-none absolute inset-0 bg-[url('/hanimeli-hero-background.svg')] bg-cover bg-center md:bg-right"
             />
 
             <div className="relative mx-auto grid min-h-[650px] max-w-7xl items-center gap-12 px-6 py-20 lg:grid-cols-[1.05fr_0.95fr] lg:px-8">
                 {/* Left content */}
                 <div className="relative z-10">
-                    <motion.div
-                        initial={{ opacity: 0, y: 24 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.7 }}
+                    <div
                         className="mb-8 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-semibold tracking-[0.13em] text-[#F4C7DB] backdrop-blur-md"
                     >
                         <Sparkles size={15} />
                         KADIN ÜRETİCİLER İÇİN YENİ NESİL PLATFORM
-                    </motion.div>
+                    </div>
 
-                    <motion.h1
-                        initial={{ opacity: 0, y: 35 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.85, delay: 0.15 }}
-                        className="max-w-[650px] text-[clamp(3.2rem,5vw,5.5rem)] font-bold leading-[1.08] tracking-[-0.055em]"
-                    >
-                        Üreten Kadınlar.
-                        <br />
-                        <span className="bg-gradient-to-r from-[#E6A7C4] via-[#F3C7D9] to-[#FFF0F5] bg-clip-text text-transparent">
-                            Güçlenen Gelecek.
-                        </span>
-                    </motion.h1>
+                    <HeroTitle />
 
-                    <motion.p
-                        initial={{ opacity: 0, y: 25 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.75, delay: 0.3 }}
+                    <p
                         className="mt-8 max-w-[510px] text-base leading-8 text-[#EADCE7] md:text-lg"
                     >
                         Kadın üreticileri keşfet, yeni bağlantılar kur,
                         iş birlikleri geliştir ve girişimcilik fırsatlarına
                         tek bir platformdan ulaş.
-                    </motion.p>
+                    </p>
 
-                    <motion.div
-                        initial={{ opacity: 0, y: 25 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.75, delay: 0.45 }}
+                    <div
                         className="mt-10 flex flex-wrap items-center gap-4"
                     >
                         <Button
@@ -131,12 +111,9 @@ export default function Hero({
                                 className="transition-transform group-hover:translate-x-1"
                             />
                         </Button>
-                    </motion.div>
+                    </div>
 
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ delay: 0.9 }}
+                    <div
                         className="mt-14 flex flex-wrap items-center gap-7 border-t border-white/10 pt-7"
                     >
                         <div className="flex items-center gap-3">
@@ -159,13 +136,13 @@ export default function Hero({
                                 Yeni Fırsatlar
                             </span>
                         </div>
-                    </motion.div>
+                    </div>
                 </div>
 
                 {/* Right visual */}
                 <div className="relative mx-auto flex w-full max-w-[530px] items-center justify-center py-10 lg:py-0">
                     <motion.div
-                        animate={{ rotate: 360 }}
+                        animate={reduceMotion ? undefined : { rotate: 360 }}
                         transition={{
                             duration: 65,
                             repeat: Infinity,
@@ -177,7 +154,7 @@ export default function Hero({
                     <div className="pointer-events-none absolute h-[310px] w-[310px] rounded-full border border-white/10" />
 
                     <motion.div
-                        animate={{ y: [0, -12, 0] }}
+                        animate={reduceMotion ? undefined : { y: [0, -12, 0] }}
                         transition={{
                             duration: 6,
                             repeat: Infinity,
@@ -201,16 +178,8 @@ export default function Hero({
                         </div>
 
                         <div className="space-y-3">
-                            {producers.map((producer, index) => (
-                                <motion.div
-                                    key={producer.slug}
-                                    initial={{ opacity: 0, x: 30 }}
-                                    animate={{ opacity: 1, x: 0 }}
-                                    transition={{
-                                        duration: 0.6,
-                                        delay: 0.65 + index * 0.15,
-                                    }}
-                                >
+                            {producers.map((producer) => (
+                                <div key={producer.slug}>
                                     <Link
                                         href={`/producers/${producer.slug}`}
                                         className="group flex items-center gap-3 rounded-2xl border border-white/10 bg-white/10 p-3.5 transition-all hover:border-[#E6A7C4]/50 hover:bg-white/15"
@@ -238,7 +207,7 @@ export default function Hero({
                                             {producer.city}
                                         </span>
                                     </Link>
-                                </motion.div>
+                                </div>
                             ))}
                         </div>
 
@@ -257,7 +226,7 @@ export default function Hero({
                     </motion.div>
 
                     <motion.div
-                        animate={{ y: [0, 10, 0] }}
+                        animate={reduceMotion ? undefined : { y: [0, 10, 0] }}
                         transition={{
                             duration: 5,
                             repeat: Infinity,

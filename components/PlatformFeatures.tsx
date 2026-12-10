@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import Button from "@/components/ui/Button";
-import { motion } from "motion/react";
+import type { PointerEvent, ReactNode } from "react";
+import { motion, useMotionTemplate, useMotionValue, useReducedMotion } from "motion/react";
+import InViewReveal from "@/components/ui/InViewReveal";
 import type { ProducerListItem } from "@/lib/repositories/producers";
 import {
     ArrowUpRight,
@@ -16,10 +18,45 @@ import {
     Building2,
 } from "lucide-react";
 
-const reveal = {
-    hidden: { opacity: 0, y: 35 },
-    visible: { opacity: 1, y: 0 },
-};
+function SpotlightCard({
+    children,
+    className,
+    color,
+}: {
+    children: ReactNode;
+    className: string;
+    color: string;
+}) {
+    const x = useMotionValue(0);
+    const y = useMotionValue(0);
+    const opacity = useMotionValue(0);
+    const reduceMotion = useReducedMotion();
+    const backgroundImage = useMotionTemplate`radial-gradient(240px circle at ${x}px ${y}px, ${color}, transparent 100%)`;
+
+    function moveSpotlight(event: PointerEvent<HTMLDivElement>) {
+        if (event.pointerType !== "mouse" || reduceMotion) return;
+        const { left, top } = event.currentTarget.getBoundingClientRect();
+        x.set(event.clientX - left);
+        y.set(event.clientY - top);
+        opacity.set(1);
+    }
+
+    return (
+        <div
+            className={className}
+            onPointerMove={moveSpotlight}
+            onPointerLeave={() => opacity.set(0)}
+            onPointerCancel={() => opacity.set(0)}
+        >
+            <motion.div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 transition-opacity duration-200 motion-reduce:hidden"
+                style={{ backgroundImage, opacity }}
+            />
+            {children}
+        </div>
+    );
+}
 
 export default function PlatformFeatures({
     producers,
@@ -30,14 +67,7 @@ export default function PlatformFeatures({
     return (
         <section className="relative overflow-hidden bg-[#FFF5F8] px-6 py-20 md:py-24 lg:px-8">
             <div className="mx-auto max-w-7xl">
-                <motion.div
-                    initial="hidden"
-                    whileInView="visible"
-                    viewport={{ once: true, amount: 0.25 }}
-                    variants={reveal}
-                    transition={{ duration: 0.7 }}
-                    className="mb-12 max-w-3xl"
-                >
+                <InViewReveal className="mb-12 max-w-3xl">
                     <div className="mb-5 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.22em] text-[#AD477A]">
                         <span className="h-[2px] w-8 bg-[#AD477A]" />
                         PLATFORMU KEŞFET
@@ -51,16 +81,11 @@ export default function PlatformFeatures({
                         Kadın üreticilerin birbirini keşfettiği, yeni bağlantılar kurduğu ve
                         birlikte büyüme fırsatları yakaladığı dijital bir ekosistem.
                     </p>
-                </motion.div>
+                </InViewReveal>
 
                 <div className="grid items-stretch gap-5 lg:grid-cols-2">
-                    <motion.div
-                        initial="hidden"
-                        whileInView="visible"
-                        viewport={{ once: true, amount: 0.15 }}
-                        variants={reveal}
-                        transition={{ duration: 0.7 }}
-                        whileHover={{ y: -4 }}
+                    <SpotlightCard
+                        color="#AD477A26"
                         className="group relative flex min-h-[520px] flex-col overflow-hidden rounded-[28px] bg-[#F7E5ED] p-7 md:p-9"
                     >
                         <div className="relative z-10">
@@ -86,7 +111,7 @@ export default function PlatformFeatures({
 
                         <div className="relative mt-auto pt-9">
                             <div className="pointer-events-none absolute -bottom-32 -right-20 h-80 w-80 rounded-full bg-[#E6A7C4]/70 blur-3xl" />
-                            <div className="relative rotate-[-3deg] rounded-[22px] border border-white/80 bg-white/95 p-4 shadow-[0_20px_60px_rgba(173,71,122,0.10)] transition-transform duration-500 ease-out group-hover:rotate-0 md:p-5">
+                            <div className="relative rotate-[-3deg] rounded-[22px] border border-white/80 bg-white/95 p-4 shadow-[0_20px_60px_rgba(173,71,122,0.10)] transition-transform duration-500 ease-out motion-safe:group-hover:rotate-0 motion-reduce:transition-none md:p-5">
                                 <div className="mb-4 flex items-center justify-between">
                                     <div>
                                         <p className="text-xs font-semibold text-[#AD477A]">ÜRETİCİ AĞI</p>
@@ -128,16 +153,11 @@ export default function PlatformFeatures({
                                 </div>
                             </div>
                         </div>
-                    </motion.div>
+                    </SpotlightCard>
 
                     <div className="grid gap-5 sm:grid-rows-2">
-                        <motion.div
-                            initial="hidden"
-                            whileInView="visible"
-                            viewport={{ once: true, amount: 0.2 }}
-                            variants={reveal}
-                            transition={{ duration: 0.7, delay: 0.1 }}
-                            whileHover={{ y: -4 }}
+                        <SpotlightCard
+                            color="#DCA4BE38"
                             className="group relative flex min-h-[250px] flex-col overflow-hidden rounded-[28px] bg-[#37243B] p-7 text-white md:p-8"
                         >
                             <div className="pointer-events-none absolute -right-14 -top-16 h-64 w-64 rounded-full bg-[#AD477A]/40 blur-3xl" />
@@ -162,15 +182,10 @@ export default function PlatformFeatures({
                                     İş Birliklerini Keşfet <ArrowRight size={17} />
                                 </Button>
                             </div>
-                        </motion.div>
+                        </SpotlightCard>
 
-                        <motion.div
-                            initial="hidden"
-                            whileInView="visible"
-                            viewport={{ once: true, amount: 0.2 }}
-                            variants={reveal}
-                            transition={{ duration: 0.7, delay: 0.2 }}
-                            whileHover={{ y: -4 }}
+                        <SpotlightCard
+                            color="#AD477A1F"
                             className="group relative flex min-h-[250px] flex-col overflow-hidden rounded-[28px] border border-[#F0D3DF] bg-white p-7 md:p-8"
                         >
                             <div className="pointer-events-none absolute -bottom-20 -right-10 h-60 w-60 rounded-full bg-[#F6DCE8]/60 blur-3xl" />
@@ -204,15 +219,11 @@ export default function PlatformFeatures({
                                 strokeWidth={0.8}
                                 className="pointer-events-none absolute -right-3 bottom-0 text-[#E6A7C4]/60"
                             />
-                        </motion.div>
+                        </SpotlightCard>
                     </div>
                 </div>
 
-                <motion.div
-                    initial={{ opacity: 0, y: 25 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.7 }}
+                <div
                     className="mt-12 flex flex-col gap-4 border-t border-[#F0D3DF] pt-7 md:flex-row md:items-center md:justify-between"
                 >
                     <div className="flex items-center gap-3">
@@ -229,7 +240,7 @@ export default function PlatformFeatures({
                     >
                         Hanımeli topluluğuna katıl <ArrowUpRight size={18} />
                     </Button>
-                </motion.div>
+                </div>
             </div>
         </section>
     );

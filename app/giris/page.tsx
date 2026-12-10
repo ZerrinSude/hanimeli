@@ -4,7 +4,6 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { motion } from "motion/react";
 import {
     ArrowRight,
     Eye,
@@ -16,7 +15,7 @@ import {
 
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import AnimatedProducerCollage from "@/components/auth/AnimatedProducerCollage";
+import AuthVisualPanel from "@/components/auth/AuthVisualPanel";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 export default function LoginPage() {
@@ -98,70 +97,27 @@ export default function LoginPage() {
         <>
             <Navbar />
 
-            <main className="bg-[#FFF5F8] pt-20">
+            <main className="bg-soft-bg pt-20">
                 <div className="grid min-h-[calc(100dvh-80px)] grid-cols-1 lg:grid-cols-2">
 
-                    {/* SOL PANEL */}
-                    <section className="relative hidden min-w-0 overflow-hidden bg-gradient-to-b from-[#37243B] via-[#37243B] to-[#302035] px-8 py-12 text-white lg:flex lg:items-center xl:px-12">
-
-                        {/* Arka plan ışıkları */}
-                        <div className="pointer-events-none absolute -left-40 -top-40 h-[380px] w-[380px] rounded-full bg-[#AD477A]/25 blur-[100px]" />
-
-                        {/* Footer'a doğru yumuşak geçiş */}
-                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent via-[#342239]/60 to-[#302035]" />
-
-                        <div className="pointer-events-none absolute -bottom-36 -right-28 h-[350px] w-[350px] rounded-full bg-[#E6A7C4]/15 blur-[100px]" />
-
-                        <motion.div
-                            initial={{ opacity: 0, y: 18 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.6 }}
-                            className="relative z-10 mx-auto w-full max-w-[520px]"
-                        >
-                            {/* Üst etiket */}
-                            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#E6A7C4]/30 bg-white/10 px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[#E6A7C4]">
-                                <Sparkles size={14} />
-                                HANIMELİ TOPLULUĞU
-                            </div>
-
-                            {/* Başlık */}
-                            <h1 className="text-[30px] font-bold leading-[1.14] tracking-[-0.035em] xl:text-[38px]">
-                                Üreten kadınlar,
-                                <br />
-                                <span className="text-[#E6A7C4]">
-                                    ilham veren hikâyeler.
-                                </span>
-                            </h1>
-
-                            {/* Açıklama */}
-                            <p className="mt-3 max-w-md text-[13px] leading-6 text-[#E5CEDB] xl:text-sm">
-                                Her fikir yeni bir başlangıçtır.
-                                Hanımeli&apos;nde tanış, paylaş ve birlikte büyü.
-                            </p>
-
-                            {/* Animasyonlu fotoğraf kolajı */}
-                            <div className="mt-4">
-                                <AnimatedProducerCollage />
-                            </div>
-                        </motion.div>
-                    </section>
+                    <AuthVisualPanel
+                        label={<><Sparkles size={14} aria-hidden="true" />HANIMELİ TOPLULUĞU</>}
+                        title="Üreten kadınlar,"
+                        accent="ilham veren hikâyeler."
+                        description="Her fikir yeni bir başlangıçtır. Hanımeli’nde tanış, paylaş ve birlikte büyü."
+                    />
 
                     {/* SAĞ PANEL - GİRİŞ FORMU */}
                     <section className="flex min-w-0 items-center justify-center px-6 py-14 sm:px-10 lg:px-10 xl:px-14">
-                        <motion.div
-                            initial={{ opacity: 0, y: 18 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.5, delay: 0.1 }}
-                            className="w-full max-w-md"
-                        >
+                        <div className="w-full max-w-md">
                             <div className="mb-9">
                                 <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FBE5EF] text-[#AD477A]">
                                     <LockKeyhole size={25} />
                                 </div>
 
-                                <h2 className="text-3xl font-bold tracking-tight text-[#37243B] md:text-4xl">
+                                <h1 className="text-3xl font-bold tracking-[-0.045em] text-heading md:text-4xl">
                                     Tekrar hoş geldin!
-                                </h2>
+                                </h1>
 
                                 <p className="mt-3 text-sm leading-7 text-slate-500">
                                     Hanımeli hesabına giriş yaparak
@@ -301,7 +257,7 @@ export default function LoginPage() {
                                     Hemen Kayıt Ol
                                 </Link>
                             </p>
-                        </motion.div>
+                        </div>
                     </section>
                 </div>
             </main>

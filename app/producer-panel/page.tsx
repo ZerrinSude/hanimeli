@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { ArrowUpRight, LoaderCircle, Store } from "lucide-react";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
-import AccountPageHeader from "@/components/ui/AccountPageHeader";
+import HanimeliPageIntro from "@/components/ui/HanimeliPageIntro";
 import Button from "@/components/ui/Button";
 import { getProducerPanelAccess } from "./access";
 import ProducerProfileForm, { type ProfileFields } from "./ProducerProfileForm";
@@ -119,12 +119,14 @@ export default function ProducerPanelPage() {
     return (
         <>
             <Navbar />
-            <main className="min-h-screen bg-soft-bg pb-20 pt-28">
-                <div className="mx-auto max-w-6xl px-5 sm:px-8 lg:px-10">
-                    <AccountPageHeader
-                        title="Üretici Panelim"
-                        description="Atölyeni tanıt, uzmanlık alanlarını ekle ve herkese açık profilini yönet."
-                    />
+            <main className="min-h-screen bg-soft-bg pt-20">
+                <HanimeliPageIntro
+                    label="HANIMELİ HESABIM"
+                    icon={<Store size={15} />}
+                    title="Üretici Panelim"
+                    description="Atölyeni tanıt, uzmanlık alanlarını ekle ve herkese açık profilini yönet."
+                />
+                <div className="mx-auto max-w-6xl px-5 pb-20 pt-6 sm:px-8 sm:pt-8 lg:px-10">
                     <Suspense fallback={
                         <div role="status" className="flex items-center gap-3 rounded-3xl border border-[#F0DCE5] bg-white p-6 text-sm text-[#37243B]">
                             <LoaderCircle className="animate-spin text-[#AD477A]" size={20} aria-hidden />
