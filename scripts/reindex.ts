@@ -4,11 +4,17 @@
  *   npm run reindex
  *
  * Adımlar:
- *   1. Supabase'den yayımlanmış üreticileri şehir/sektör/etiketleriyle
- *      birlikte TEK sorguda okur.
- *   2. producers_v1 indeksini siler ve Türkçe analyzer'la yeniden kurar.
- *   3. Belgeleri tek bulk isteğiyle yazar (_id = slug).
- *   4. "producers" alias'ını bu indekse çevirir.
+ *   1. Aktif kullanım puanlarını tazeler (refresh_producer_scores).
+ *   2. Supabase'den yayımlanmış üreticileri şehir/sektör/etiketleriyle
+ *      birlikte TEK sorguda okur, puanları ikinci bir sorguyla alır.
+ *   3. producers_v2 indeksini siler ve Türkçe analyzer'la yeniden kurar.
+ *   4. Belgeleri tek bulk isteğiyle yazar (_id = slug).
+ *   5. "producers" alias'ını bu indekse çevirir.
+ *
+ * Bu script indeksi SİLİP yeniden kurar; alias kısa süre boşta kalır ve
+ * arama o anda Supabase yedeğine düşer. Günlük puan güncellemesi için
+ * bunu kullanmayın — `npm run refresh-scores` indeksi silmeden yalnızca
+ * puan alanlarını günceller.
  *
  * Şema (lib/search/indexes.ts) değiştiğinde bu script'i yeniden
  * çalıştırmak gerekir; analyzer değişiklikleri mevcut indekse uygulanmaz.
@@ -19,12 +25,17 @@ import type { estypes } from "@elastic/elasticsearch";
 import { supabaseAdmin, describeError } from "./_supabaseAdmin";
 import { esAdmin, ES_URL, requireElasticsearch } from "./_esAdmin";
 import {
+    ACTIVITY_BOOST_FLOOR,
     PRODUCERS_ALIAS,
     PRODUCERS_INDEX,
     producersSettings,
     producersMappings,
     type ProducerDocument,
 } from "../lib/search/indexes";
+import {
+    fetchProducerScores,
+    type ScoreMap,
+} from "./_producerScores";
 
 /** Supabase'den dönen iç içe satır biçimi. */
 type ProducerRow = {
@@ -84,10 +95,13 @@ async function fetchProducers(): Promise<ProducerRow[]> {
     return (data ?? []) as unknown as ProducerRow[];
 }
 
-function toDocument(row: ProducerRow): ProducerDocument {
+function toDocument(row: ProducerRow, scores: ScoreMap): ProducerDocument {
     if (!row.cities || !row.sectors) {
         fail(`"${row.slug}" kaydının şehir veya sektör ilişkisi boş.`);
     }
+
+    // Puan satırı henüz yoksa (hiç hareket olmamış) taban değerle yazılır.
+    const score = scores.get(row.id);
 
     const specialties = [...row.producer_specialties]
         .sort(byPosition)
@@ -118,6 +132,11 @@ function toDocument(row: ProducerRow): ProducerDocument {
         published_at: row.published_at,
         initials: row.initials,
         accent_color: row.accent_color,
+
+        ranking_score: score?.rankingScore ?? 0,
+        ranking_boost: score?.rankingBoost ?? ACTIVITY_BOOST_FLOOR,
+        is_newcomer: score?.isNewcomer ?? false,
+        level: score?.level ?? null,
     };
 }
 
@@ -176,7 +195,12 @@ async function main(): Promise<void> {
 
     console.log(`  ✓ Supabase: ${rows.length} üretici okundu (tek sorgu)`);
 
-    const documents = rows.map(toDocument);
+    const scores = await fetchProducerScores();
+    console.log(
+        `  ✓ Aktif kullanım puanları tazelendi (${scores.size} kayıt)`
+    );
+
+    const documents = rows.map((row) => toDocument(row, scores));
 
     await recreateIndex();
     console.log(`  ✓ ${PRODUCERS_INDEX} yeniden oluşturuldu (Türkçe analyzer)`);
@@ -208,11 +232,25 @@ async function main(): Promise<void> {
         query: { term: { is_demo: true } },
     });
 
+    // Seviye dağılımı: rozetlerin indekse gerçekten yazıldığını
+    // sunumdan önce tek bakışta doğrulamak için.
+    const levelCounts = new Map<string, number>();
+
+    for (const document of documents) {
+        const key = document.level ?? "(yok)";
+        levelCounts.set(key, (levelCounts.get(key) ?? 0) + 1);
+    }
+
+    const levelSummary = [...levelCounts.entries()]
+        .map(([level, total]) => `${level}: ${total}`)
+        .join(", ");
+
     console.log(
         [
             "",
             "Tamamlandı.",
             `  ${PRODUCERS_ALIAS} -> ${count.count} belge (${demoCount.count} tanesi demo)`,
+            `  Seviyeler -> ${levelSummary}`,
             "",
         ].join("\n")
     );

@@ -22,6 +22,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import HanimeliPageIntro from "@/components/ui/HanimeliPageIntro";
 import Button from "@/components/ui/Button";
+import LevelBadge from "@/components/ui/LevelBadge";
 
 import {
     createSupabaseBrowserClient,
@@ -31,6 +32,11 @@ import {
     getCommunityFeed,
     type RealCommunityPost,
 } from "@/lib/repositories/community";
+
+import {
+    getMyActivitySummary,
+    type ActivitySummary,
+} from "@/lib/repositories/activity";
 
 type Profile = {
     id: string;
@@ -75,6 +81,16 @@ export default function ProfilePage() {
             likes: 0,
         });
 
+    /** Üretici hesaplarında dolu; müşteride null kalır. */
+    const [activity, setActivity] =
+        useState<ActivitySummary | null>(null);
+
+    /**
+     * Müşteri rozeti. Puan sistemi dışındadır: son 30 gündeki topluluk
+     * etkinliğinden türetilir, deftere hiç satır yazılmaz.
+     */
+    const [isActiveMember, setIsActiveMember] = useState(false);
+
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
@@ -106,10 +122,18 @@ export default function ProfilePage() {
 
                 if (profileError) throw profileError;
 
+                // "Aktif üye" penceresi: son 30 gün.
+                const since = new Date(
+                    Date.now() - 30 * 24 * 60 * 60 * 1000
+                ).toISOString();
+
                 const [
                     postsResult,
                     commentsResult,
                     likesResult,
+                    recentPostsResult,
+                    recentCommentsResult,
+                    summary,
                     feed,
                 ] = await Promise.all([
                     supabase
@@ -136,6 +160,27 @@ export default function ProfilePage() {
                         })
                         .eq("user_id", user.id),
 
+                    supabase
+                        .from("community_posts")
+                        .select("id", {
+                            count: "exact",
+                            head: true,
+                        })
+                        .eq("author_id", user.id)
+                        .gte("created_at", since),
+
+                    supabase
+                        .from("community_comments")
+                        .select("id", {
+                            count: "exact",
+                            head: true,
+                        })
+                        .eq("author_id", user.id)
+                        .gte("created_at", since),
+
+                    // Müşteri hesabında null döner; ayrı dal gerekmez.
+                    getMyActivitySummary(supabase),
+
                     getCommunityFeed(),
                 ]);
 
@@ -149,6 +194,14 @@ export default function ProfilePage() {
 
                 if (likesResult.error) {
                     throw likesResult.error;
+                }
+
+                if (recentPostsResult.error) {
+                    throw recentPostsResult.error;
+                }
+
+                if (recentCommentsResult.error) {
+                    throw recentCommentsResult.error;
                 }
 
                 let producerData: Producer | null = null;
@@ -177,6 +230,14 @@ export default function ProfilePage() {
                     comments: commentsResult.count ?? 0,
                     likes: likesResult.count ?? 0,
                 });
+
+                setActivity(summary);
+
+                // Son 30 günde en az bir paylaşım ya da üç yorum.
+                setIsActiveMember(
+                    (recentPostsResult.count ?? 0) >= 1 ||
+                        (recentCommentsResult.count ?? 0) >= 3
+                );
 
                 setPosts(
                     feed.filter(
@@ -317,17 +378,36 @@ export default function ProfilePage() {
                                                     {fullName}
                                                 </h2>
 
-                                                <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#FFF0F6] px-3 py-1.5 text-xs font-semibold text-[#AD477A]">
-                                                    {isProducer ? (
-                                                        <Store size={14} />
-                                                    ) : (
-                                                        <UserRound size={14} />
-                                                    )}
+                                                <div className="mt-2 flex flex-wrap items-center gap-2">
+                                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF0F6] px-3 py-1.5 text-xs font-semibold text-[#AD477A]">
+                                                        {isProducer ? (
+                                                            <Store size={14} />
+                                                        ) : (
+                                                            <UserRound size={14} />
+                                                        )}
 
-                                                    {isProducer
-                                                        ? "Üretici hesabı"
-                                                        : "Müşteri hesabı"}
-                                                </span>
+                                                        {isProducer
+                                                            ? "Üretici hesabı"
+                                                            : "Müşteri hesabı"}
+                                                    </span>
+
+                                                    {/* Üretici: puandan gelen seviye.
+                                                        Müşteri: puansız "aktif üye" rozeti. */}
+                                                    {isProducer ? (
+                                                        <LevelBadge
+                                                            level={activity?.level}
+                                                        />
+                                                    ) : (
+                                                        isActiveMember && (
+                                                            <span
+                                                                title="Son 30 günde toplulukta etkin oldun."
+                                                                className="inline-flex items-center rounded-full border border-soft-border bg-[#FFF0F5] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-brand"
+                                                            >
+                                                                Aktif Üye
+                                                            </span>
+                                                        )
+                                                    )}
+                                                </div>
                                             </div>
                                         </div>
 
@@ -400,6 +480,21 @@ export default function ProfilePage() {
                                                 bilgilerini düzenle ve
                                                 yeni bağlantılar kur.
                                             </p>
+
+                                            {activity && (
+                                                <p className="mt-4 flex flex-wrap items-center gap-2 text-xs text-[#E5CEDB]">
+                                                    <LevelBadge
+                                                        level={activity.level}
+                                                        tone="dark"
+                                                    />
+
+                                                    {activity.nextLevel
+                                                        ? `${activity.nextLevel} seviyesine ${Math.ceil(
+                                                              activity.pointsToNext
+                                                          )} puan kaldı.`
+                                                        : "En üst seviyedesin."}
+                                                </p>
+                                            )}
                                         </div>
 
                                         <div className="flex flex-wrap gap-3">
