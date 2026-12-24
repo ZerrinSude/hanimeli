@@ -7,6 +7,8 @@ import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import HanimeliPageIntro from "@/components/ui/HanimeliPageIntro";
 import Button from "@/components/ui/Button";
+import ScoreCard from "@/components/producer-panel/ScoreCard";
+import { getMyActivitySummary } from "@/lib/repositories/activity";
 import { getProducerPanelAccess } from "./access";
 import ProducerProfileForm, { type ProfileFields } from "./ProducerProfileForm";
 
@@ -28,7 +30,7 @@ async function ProducerPanel() {
     if (access.status === "error") return <PanelError />;
 
     const { supabase, userId, name } = access;
-    const [producerResult, citiesResult, sectorsResult] = await Promise.all([
+    const [producerResult, citiesResult, sectorsResult, activitySummary] = await Promise.all([
         supabase.from("producers").select(`
             slug, is_published, display_name, brand, city_id, sector_id, capacity,
             short_description, story, contact_phone, contact_email, instagram, website,
@@ -36,6 +38,7 @@ async function ProducerPanel() {
         `).eq("user_id", userId).maybeSingle(),
         supabase.from("cities").select("id, name").order("name"),
         supabase.from("sectors").select("id, name").order("name"),
+        getMyActivitySummary(supabase),
     ]);
 
     if (producerResult.error || citiesResult.error || sectorsResult.error) return <PanelError />;
@@ -65,6 +68,7 @@ async function ProducerPanel() {
     };
 
     const profileSummary = (
+        <>
             <div aria-label="Profil özeti" role="group" className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-soft-bg px-4 py-3">
                 <div className="flex min-w-0 flex-1 items-center gap-3">
                     <div className="shrink-0 rounded-xl bg-[#FBE5EF] p-2.5 text-brand">
@@ -95,6 +99,11 @@ async function ProducerPanel() {
                     </Button>
                 )}
             </div>
+
+            {/* Puan özeti yalnızca üretici hesaplarında döner; müşteri veya
+                oturumsuz durumda getMyActivitySummary null verir. */}
+            {activitySummary && <ScoreCard summary={activitySummary} />}
+        </>
     );
 
     return cities.length > 0 && sectors.length > 0 ? (

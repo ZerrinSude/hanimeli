@@ -9,6 +9,7 @@ import "server-only";
  */
 
 import { getSupabaseServer } from "@/lib/supabase/server";
+import { isActivityLevel, type ActivityLevel } from "@/lib/scoring/levels";
 
 export type ProducerCapacity = "small" | "medium" | "large";
 
@@ -37,6 +38,13 @@ export type ProducerListItem = {
     accentColor: string;
     isDemo: boolean;
     highlights?: ProducerHighlights;
+
+    /**
+     * Aktif kullanım seviyesi. Puanı henüz hesaplanmamış veya yayında
+     * olmayan üreticilerde tanımsızdır; rozet o durumda çizilmez.
+     */
+    level?: ActivityLevel;
+    isNewcomer?: boolean;
 };
 
 /**
@@ -64,6 +72,15 @@ export type FilterOption = {
     name: string;
     slug: string;
 };
+
+/** public.producer_levels view'inden gelen seviye bilgisi. */
+export type ProducerLevelInfo = {
+    level: ActivityLevel;
+    isNewcomer: boolean;
+};
+
+/** slug -> seviye. */
+type LevelMap = Map<string, ProducerLevelInfo>;
 
 /* ------------------------------------------------------------------ */
 /* Sorgu kolonları ve satır biçimleri                                  */
@@ -123,7 +140,12 @@ function byPosition(a: { position: number }, b: { position: number }): number {
     return a.position - b.position;
 }
 
-function mapListRow(row: ListRow): ProducerListItem {
+function mapListRow(
+    row: ListRow,
+    levels?: LevelMap
+): ProducerListItem {
+    const level = levels?.get(row.slug);
+
     return {
         id: String(row.id),
         slug: row.slug,
@@ -138,12 +160,17 @@ function mapListRow(row: ListRow): ProducerListItem {
         initials: row.initials,
         accentColor: row.accent_color,
         isDemo: row.is_demo,
+        level: level?.level,
+        isNewcomer: level?.isNewcomer,
     };
 }
 
-function mapDetailRow(row: DetailRow): ProducerRecord {
+function mapDetailRow(
+    row: DetailRow,
+    levels?: LevelMap
+): ProducerRecord {
     return {
-        ...mapListRow(row),
+        ...mapListRow(row, levels),
         userId: row.user_id,
         cityId: row.city_id,
         sectorId: row.sector_id,
@@ -162,6 +189,56 @@ function mapDetailRow(row: DetailRow): ProducerRecord {
 }
 
 /* ------------------------------------------------------------------ */
+/* Aktif kullanım seviyeleri                                           */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Seviyeler public.producer_levels view'inden okunur: sayısal puan
+ * içermez, yalnızca yayımlanmış üreticileri kapsar.
+ *
+ * Neden ayrı sorgu: producer_levels bir view ve PostgREST, view'lerle
+ * tablolar arasındaki ilişkiyi kendiliğinden çıkaramıyor; LIST_COLUMNS
+ * içine gömülemiyor.
+ *
+ * ÖNBELLEK YOK — bilinçli. 0010 ile puan, hareket anında tazeleniyor;
+ * araya konan her önbellek rozetin görünmesini geciktirir. Maliyeti
+ * düşük: sorgu üretici sayısı kadar satır döndürür ve çağıran
+ * fonksiyonların hepsinde ana sorguyla Promise.all içinde PARALEL
+ * çalışır, yani duvar saatine fiilen bir şey eklemez.
+ */
+export async function getProducerLevels(): Promise<LevelMap> {
+    const { data, error } = await getSupabaseServer()
+        .from("producer_levels")
+        .select("slug, level, is_newcomer")
+        .limit(2000);
+
+    if (error) {
+        // Rozet ikincil bir bilgi: okunamazsa sayfa rozetsiz çalışır.
+        console.error("[producers] seviyeler okunamadı:", error.message);
+        return new Map();
+    }
+
+    const rows = (data ?? []) as {
+        slug: string;
+        level: string | null;
+        is_newcomer: boolean | null;
+    }[];
+
+    const value: LevelMap = new Map();
+
+    for (const row of rows) {
+        if (isActivityLevel(row.level)) {
+            value.set(row.slug, {
+                level: row.level,
+                isNewcomer: row.is_newcomer ?? false,
+            });
+        }
+    }
+
+    return value;
+}
+
+/* ------------------------------------------------------------------ */
 /* Tek kayıt ve listeler                                               */
 /* ------------------------------------------------------------------ */
 
@@ -172,11 +249,14 @@ function mapDetailRow(row: DetailRow): ProducerRecord {
 export async function getProducerBySlug(
     slug: string
 ): Promise<ProducerRecord | null> {
-    const { data, error } = await getSupabaseServer()
-        .from("producers")
-        .select(DETAIL_COLUMNS)
-        .eq("slug", slug)
-        .maybeSingle();
+    const [{ data, error }, levels] = await Promise.all([
+        getSupabaseServer()
+            .from("producers")
+            .select(DETAIL_COLUMNS)
+            .eq("slug", slug)
+            .maybeSingle(),
+        getProducerLevels(),
+    ]);
 
     if (error) {
         console.error("[producers] detay okunamadı:", error.message);
@@ -187,7 +267,7 @@ export async function getProducerBySlug(
         return null;
     }
 
-    return mapDetailRow(data as unknown as DetailRow);
+    return mapDetailRow(data as unknown as DetailRow, levels);
 }
 
 /**
@@ -201,37 +281,49 @@ export async function getRelatedProducers(
     producer: ProducerRecord,
     limit = 3
 ): Promise<ProducerListItem[]> {
-    const { data, error } = await getSupabaseServer()
-        .from("producers")
-        .select(LIST_COLUMNS)
-        .neq("slug", producer.slug)
-        .or(`sector_id.eq.${producer.sectorId},city_id.eq.${producer.cityId}`)
-        .limit(limit);
+    const [{ data, error }, levels] = await Promise.all([
+        getSupabaseServer()
+            .from("producers")
+            .select(LIST_COLUMNS)
+            .neq("slug", producer.slug)
+            .or(
+                `sector_id.eq.${producer.sectorId},city_id.eq.${producer.cityId}`
+            )
+            .limit(limit),
+        getProducerLevels(),
+    ]);
 
     if (error) {
         console.error("[producers] benzer üreticiler okunamadı:", error.message);
         return [];
     }
 
-    return ((data ?? []) as unknown as ListRow[]).map(mapListRow);
+    return ((data ?? []) as unknown as ListRow[]).map((row) =>
+        mapListRow(row, levels)
+    );
 }
 
 /** Ana sayfadaki öne çıkan üreticiler (en fazla `limit` kayıt). */
 export async function getFeaturedProducers(
     limit = 3
 ): Promise<ProducerListItem[]> {
-    const { data, error } = await getSupabaseServer()
-        .from("producers")
-        .select(LIST_COLUMNS)
-        .order("published_at", { ascending: false })
-        .limit(limit);
+    const [{ data, error }, levels] = await Promise.all([
+        getSupabaseServer()
+            .from("producers")
+            .select(LIST_COLUMNS)
+            .order("published_at", { ascending: false })
+            .limit(limit),
+        getProducerLevels(),
+    ]);
 
     if (error) {
         console.error("[producers] öne çıkanlar okunamadı:", error.message);
         return [];
     }
 
-    return ((data ?? []) as unknown as ListRow[]).map(mapListRow);
+    return ((data ?? []) as unknown as ListRow[]).map((row) =>
+        mapListRow(row, levels)
+    );
 }
 
 /**
@@ -243,18 +335,23 @@ export async function getFeaturedProducers(
  *     filtreleme ve facet sayımı bellekte yapılır, tek istek yeterli)
  */
 export async function getAllProducers(): Promise<ProducerRecord[]> {
-    const { data, error } = await getSupabaseServer()
-        .from("producers")
-        .select(DETAIL_COLUMNS)
-        .order("published_at", { ascending: false })
-        .limit(500);
+    const [{ data, error }, levels] = await Promise.all([
+        getSupabaseServer()
+            .from("producers")
+            .select(DETAIL_COLUMNS)
+            .order("published_at", { ascending: false })
+            .limit(500),
+        getProducerLevels(),
+    ]);
 
     if (error) {
         console.error("[producers] üretici listesi okunamadı:", error.message);
         return [];
     }
 
-    return ((data ?? []) as unknown as DetailRow[]).map(mapDetailRow);
+    return ((data ?? []) as unknown as DetailRow[]).map((row) =>
+        mapDetailRow(row, levels)
+    );
 }
 
 /* ------------------------------------------------------------------ */

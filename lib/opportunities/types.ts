@@ -8,6 +8,7 @@ export type OpportunityCategory =
 export type OpportunitySource =
     | "KOSGEB"
     | "TOBB"
+    | "TOBB Kadın Girişimciler Kurulu"
     | "Ticaret Bakanlığı"
     | "Hepsiburada"
     | "Kadın Gücüyle Kalkınma Projesi";
@@ -45,4 +46,23 @@ export type Opportunity = {
     linkLabel?: string;
 
     featured?: boolean;
+};
+
+/**
+ * Fırsat değil, haber.
+ *
+ * TOBB Kadın Girişimciler Kurulu arşivi bir haber arşivi: kayıtların
+ * çoğu geçmiş etkinlik ("toplantı yapıldı"). Bunları fırsat listesine
+ * karıştırmak yanıltıcı olurdu, bu yüzden Fırsatlar sayfasında ayrı bir
+ * "Kadın Girişimciliğinden Haberler" bölümünde gösteriliyorlar.
+ *
+ * Başvuru durumu, kategori, uygunluk gibi alanlar taşımaz — haberin
+ * böyle bir iddiası yok.
+ */
+export type ExternalNewsItem = {
+    title: string;
+    url: string;
+    publishedAt: string;
+    source: OpportunitySource;
+    summary: string | null;
 };

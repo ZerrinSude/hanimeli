@@ -33,6 +33,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import Button from "@/components/ui/Button";
 import DemoBadge from "@/components/DemoBadge";
+import LevelBadge from "@/components/ui/LevelBadge";
 import StartConversationButton from "@/components/messages/StartConversationButton";
 import { capacityLabels } from "@/data/mockProducers";
 import type {
@@ -151,6 +152,11 @@ export default function ProducerDetail({
                                     <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#E6A7C4]">
                                         {producer.brand}
                                     </p>
+
+                                    <LevelBadge
+                                        level={producer.level}
+                                        tone="dark"
+                                    />
 
                                     {producer.isDemo && <DemoBadge />}
                                 </div>

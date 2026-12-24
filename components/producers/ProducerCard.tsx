@@ -14,6 +14,7 @@ import { motion } from "motion/react";
 import { ArrowUpRight, Building2, MapPin } from "lucide-react";
 
 import DemoBadge from "@/components/DemoBadge";
+import LevelBadge from "@/components/ui/LevelBadge";
 import Highlight from "@/components/search/Highlight";
 import { capacityLabels } from "@/data/mockProducers";
 import type { ProducerListItem } from "@/lib/repositories/producers";
@@ -47,6 +48,18 @@ export default function ProducerCard({
                 <span className="absolute bottom-4 left-5 rounded-full bg-white/90 px-3 py-1.5 text-xs font-bold text-[#AD477A]">
                     {producer.sector}
                 </span>
+
+                {/* Seviye üstte, "Örnek Profil" altta: ikisi aynı kartta
+                    bulunabildiği için çakışmasınlar.
+
+                    Buraya renk sınıfı GEÇİLMEZ. className, LevelBadge
+                    içinde seviye renklerinden sonra birleştiği için bir
+                    `bg-*` sınıfı dolguyu ezer ve rozet okunmaz hâle
+                    gelir (Hanımeli beyaz üstüne beyaz oluyordu). */}
+                <LevelBadge
+                    level={producer.level}
+                    className="absolute right-5 top-4"
+                />
 
                 {producer.isDemo && (
                     <DemoBadge className="absolute bottom-4 right-5 bg-white/90" />

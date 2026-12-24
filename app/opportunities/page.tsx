@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import {
+    AlertTriangle,
     ArrowRight,
     BookOpen,
     CalendarDays,
@@ -13,6 +14,7 @@ import {
     GraduationCap,
     Lightbulb,
     Loader2,
+    Newspaper,
     Search,
     SlidersHorizontal,
     Sparkles,
@@ -29,6 +31,7 @@ import SearchTermHighlight from "@/components/search/SearchTermHighlight";
 import { normalizeSearchText } from "@/lib/search/normalize-text";
 
 import type {
+    ExternalNewsItem,
     Opportunity,
     OpportunityCategory,
 } from "@/lib/opportunities/types";
@@ -36,6 +39,8 @@ import type {
 type OpportunitiesResponse = {
     success: boolean;
     opportunities: Opportunity[];
+    /** Fırsat değil, haber. Ayrı bölümde gösterilir. */
+    news?: ExternalNewsItem[];
 };
 
 const categoryIcons: Record<
@@ -58,6 +63,9 @@ const categoryColors: Record<
     Mentorluk: "#79527D",
 };
 
+/** Haber bölümünde ilk açılışta gösterilen kart sayısı. */
+const NEWS_PREVIEW_COUNT = 6;
+
 function getStatusLabel(item: Opportunity): string {
     switch (item.applicationState) {
         case "open":
@@ -75,6 +83,17 @@ export default function OpportunitiesPage() {
     const [opportunities, setOpportunities] = useState<
         Opportunity[]
     >([]);
+
+    /**
+     * Kadın girişimciliği haberleri. Fırsat listesinden ayrı tutuluyor:
+     * TOBB Kadın Girişimciler Kurulu arşivi ağırlıklı olarak geçmiş
+     * etkinlik haberi içeriyor, bunları "fırsat" diye göstermek
+     * yanıltıcı olurdu. Arama ve kategori filtresine de dahil değil.
+     */
+    const [news, setNews] = useState<ExternalNewsItem[]>([]);
+
+    /** Haberler ilk açılışta kısıtlı; "Tümünü göster" ile genişler. */
+    const [showAllNews, setShowAllNews] = useState(false);
 
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -118,6 +137,9 @@ export default function OpportunitiesPage() {
 
                 if (!controller.signal.aborted) {
                     setOpportunities(data.opportunities);
+                    setNews(
+                        Array.isArray(data.news) ? data.news : []
+                    );
                 }
             } catch (err) {
                 if (controller.signal.aborted) return;
@@ -177,6 +199,13 @@ export default function OpportunitiesPage() {
                     Number(Boolean(a.featured))
             ),
         [filteredOpportunities]
+    );
+
+    // Haberler filtrelerden bağımsız: fırsat değiller, arama ve kategori
+    // onları etkilemiyor. Yalnızca "Tümünü göster" durumuna bakılır.
+    const visibleNews = useMemo(
+        () => (showAllNews ? news : news.slice(0, NEWS_PREVIEW_COUNT)),
+        [news, showAllNews]
     );
 
     const hasFilters =
@@ -488,6 +517,19 @@ export default function OpportunitiesPage() {
                                                         </span>
                                                     )}
 
+                                                    {/* Uygunluğu otomatik tespit edilen kayıtlar
+                                                        açıkça işaretlenir; doğrulanmış bilgiyle
+                                                        karışmasın. */}
+                                                    {item.audienceStatus === "review" && (
+                                                        <span
+                                                            title="Bu duyurunun kadın girişimcilere uygunluğu anahtar kelimelerden otomatik tespit edildi. Resmî kaynaktan doğrulayın."
+                                                            className="inline-flex items-center gap-1.5 rounded-full border border-[#E8C79B] bg-[#FDF3E3] px-3 py-2 text-xs font-bold text-[#8A5A1A]"
+                                                        >
+                                                            <AlertTriangle size={13} aria-hidden="true" />
+                                                            Kontrol edilmeli
+                                                        </span>
+                                                    )}
+
                                                     <span className="rounded-full bg-[#FFF0F5] px-4 py-2 text-xs font-bold text-[#AD477A]">
                                                         <SearchTermHighlight text={item.category} terms={terms} />
                                                     </span>
@@ -582,6 +624,105 @@ export default function OpportunitiesPage() {
                                     </Button>
                                 )}
                             </div>
+                        )}
+
+                        {/* Kadın girişimciliği haberleri.
+
+                            Fırsat ızgarasının DIŞINDA ve filtrelerden
+                            bağımsız: bunlar başvurulabilecek fırsatlar
+                            değil, çoğu geçmiş etkinlik haberi. Fırsat
+                            listesine karışsalardı kullanıcı başvuru
+                            yapabileceğini sanırdı. */}
+                        {news.length > 0 && !error && (
+                            <section className="mt-14">
+                                <div className="mb-6">
+                                    <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-[#FFF0F5] px-4 py-2 text-xs font-bold uppercase tracking-[0.15em] text-[#AD477A]">
+                                        <Newspaper size={15} aria-hidden="true" />
+                                        KADIN GİRİŞİMCİLİĞİNDEN HABERLER
+                                    </div>
+
+                                    <p className="max-w-2xl text-sm leading-7 text-slate-500">
+                                        TOBB Kadın Girişimciler Kurulu
+                                        arşivinden derlenen haberler.
+                                        Başvuru çağrısı değildir; alandaki
+                                        gelişmeleri takip etmen için
+                                        listelenir.
+                                    </p>
+                                </div>
+
+                                <div className="grid gap-5 md:grid-cols-2">
+                                    {visibleNews.map((item) => (
+                                        <article
+                                            key={item.url}
+                                            className="flex h-full flex-col rounded-[22px] border border-[#F0D3DF] bg-white p-6 transition-shadow hover:shadow-[0_14px_40px_rgba(173,71,122,0.10)]"
+                                        >
+                                            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
+                                                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF0F5] px-3 py-1.5 text-[#766575]">
+                                                    <CalendarDays
+                                                        size={13}
+                                                        aria-hidden="true"
+                                                    />
+                                                    {item.publishedAt}
+                                                </span>
+
+                                                <span className="font-bold uppercase tracking-[0.12em] text-[#AD477A]">
+                                                    {item.source}
+                                                </span>
+                                            </div>
+
+                                            <h3 className="mt-4 text-base font-bold leading-snug text-[#37243B]">
+                                                {item.title}
+                                            </h3>
+
+                                            {item.summary && (
+                                                <p className="mt-3 line-clamp-3 flex-1 text-sm leading-7 text-slate-600">
+                                                    {item.summary}
+                                                </p>
+                                            )}
+
+                                            <a
+                                                href={item.url}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="mt-5 inline-flex items-center gap-2 self-start text-sm font-semibold text-[#AD477A] transition-all hover:gap-3"
+                                            >
+                                                Kaynakta oku
+                                                <ExternalLink size={15} />
+                                            </a>
+                                        </article>
+                                    ))}
+                                </div>
+
+                                {news.length > NEWS_PREVIEW_COUNT && (
+                                    <div className="mt-6 flex justify-center">
+                                        <Button
+                                            type="button"
+                                            onClick={() =>
+                                                setShowAllNews(
+                                                    (current) => !current
+                                                )
+                                            }
+                                            variant="secondary"
+                                            size="md"
+                                            aria-expanded={showAllNews}
+                                        >
+                                            {showAllNews
+                                                ? "Daha az göster"
+                                                : `Tümünü göster (${news.length})`}
+
+                                            <ChevronDown
+                                                size={17}
+                                                aria-hidden="true"
+                                                className={
+                                                    showAllNews
+                                                        ? "rotate-180 transition-transform"
+                                                        : "transition-transform"
+                                                }
+                                            />
+                                        </Button>
+                                    </div>
+                                )}
+                            </section>
                         )}
 
                         {/* Bottom CTA */}

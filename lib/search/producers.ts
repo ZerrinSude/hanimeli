@@ -13,6 +13,8 @@ import type { estypes } from "@elastic/elasticsearch";
 
 import { getSearchClient } from "./client";
 import {
+    ACTIVITY_BOOST,
+    ACTIVITY_BOOST_PIVOT,
     PRODUCERS_ALIAS,
     PRODUCER_SEARCH_FIELDS,
     type ProducerDocument,
@@ -22,6 +24,7 @@ import {
     type ProducerHighlights,
     type ProducerListItem,
 } from "@/lib/repositories/producers";
+import { isActivityLevel } from "@/lib/scoring/levels";
 
 export const PAGE_SIZE = 12;
 
@@ -109,6 +112,38 @@ function buildQuery(
     }
 
     return { bool: { must, filter } };
+}
+
+/**
+ * Aktif kullanım etkisini ekler.
+ *
+ * buildQuery BİLEREK dokunulmadan bırakıldı: aynı fonksiyon facet
+ * aggregation'larında `filter` olarak yeniden kullanılıyor ve orada
+ * skorlamanın hiçbir işi yok. Bu sarmalayıcı yalnızca asıl arama
+ * sorgusuna uygulanır.
+ *
+ * `should`, yanında `must` bulunduğu için EŞLEŞMEYİ DEĞİŞTİRMEZ
+ * (minimum_should_match 0 kalır); sadece eşleşen belgelerin skoruna
+ * eklenir. rank_feature skoru azaltamadığı için puansız üreticiler
+ * geri plana atılmaz, yüksek puanlılar bir tık öne çıkar.
+ */
+function withActivityBoost(
+    base: estypes.QueryDslQueryContainer
+): estypes.QueryDslQueryContainer {
+    return {
+        bool: {
+            must: [base],
+            should: [
+                {
+                    rank_feature: {
+                        field: "ranking_boost",
+                        saturation: { pivot: ACTIVITY_BOOST_PIVOT },
+                        boost: ACTIVITY_BOOST,
+                    },
+                },
+            ],
+        },
+    };
 }
 
 /**
@@ -202,6 +237,12 @@ function documentToListItem(
         accentColor: document.accent_color,
         isDemo: document.is_demo,
         highlights: readHighlights(highlight),
+
+        // Eski (v1) belgelerde bu alanlar yok; tanınmazsa rozet çizilmez.
+        level: isActivityLevel(document.level)
+            ? document.level
+            : undefined,
+        isNewcomer: document.is_newcomer ?? undefined,
     };
 }
 
@@ -221,12 +262,18 @@ async function searchWithElasticsearch(
         from: (params.page - 1) * PAGE_SIZE,
         size: PAGE_SIZE,
         track_total_hits: true,
-        query: buildQuery(params, null),
+        query: withActivityBoost(buildQuery(params, null)),
 
-        // Arama yoksa skor hepsinde aynı olur; yayın tarihine göre sırala.
+        // Arama yoksa alaka diye bir şey yok: önce aktif kullanım, sonra
+        // yayın tarihi. ranking_boost (rank_feature) sort edilemediği
+        // için aynı değeri taşıyan ranking_score kullanılır.
         sort: hasQuery
             ? undefined
-            : [{ published_at: { order: "desc" } }, { slug: { order: "asc" } }],
+            : [
+                  { ranking_score: { order: "desc" } },
+                  { published_at: { order: "desc" } },
+                  { slug: { order: "asc" } },
+              ],
 
         highlight: hasQuery
             ? {
