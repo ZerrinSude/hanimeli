@@ -9,6 +9,7 @@
         "lint": "eslint",
         "seed": "tsx scripts/seed.ts",
         "clear-demo": "tsx scripts/clear-demo.ts",
+        "collect-opportunities": "tsx scripts/collect-opportunities.ts",
         "reindex": "tsx scripts/reindex.ts",
         "es:up": "docker compose --env-file .env.local up -d",
         "es:down": "docker compose --env-file .env.local down"
