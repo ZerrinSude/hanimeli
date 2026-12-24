@@ -11,6 +11,7 @@
         "clear-demo": "tsx scripts/clear-demo.ts",
         "seed-activity": "tsx scripts/seed-activity.ts",
         "clear-demo-activity": "tsx scripts/clear-demo-activity.ts",
+        "collect-opportunities": "tsx scripts/collect-opportunities.ts",
         "reindex": "tsx scripts/reindex.ts",
         "refresh-scores": "tsx scripts/refresh-scores.ts",
         "es:up": "docker compose --env-file .env.local up -d",
