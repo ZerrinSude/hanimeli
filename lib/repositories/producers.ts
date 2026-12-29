@@ -254,6 +254,7 @@ export async function getProducerBySlug(
             .from("producers")
             .select(DETAIL_COLUMNS)
             .eq("slug", slug)
+            .eq("is_published", true)
             .maybeSingle(),
         getProducerLevels(),
     ]);

@@ -3,7 +3,6 @@ export type Collaboration = {
     id: string;
     title: string;
     brand: string;
-    producerId: string;
     city: string;
     category: string;
     type: string;
@@ -21,7 +20,6 @@ export const mockCollaborations: Collaboration[] = [
         id: "1",
         title: "Sürdürülebilir Tekstil Koleksiyonu İçin Tasarım Ortağı",
         brand: "AY Studio",
-        producerId: "1",
         city: "İstanbul",
         category: "Tekstil & Tasarım",
         type: "Ortak Üretim",
@@ -47,7 +45,6 @@ export const mockCollaborations: Collaboration[] = [
         id: "2",
         title: "Doğal Ürünler İçin Ambalaj Tasarım İş Birliği",
         brand: "Doğadan Atölye",
-        producerId: "2",
         city: "Mersin",
         category: "Doğal Ürünler",
         type: "Tasarım Desteği",
