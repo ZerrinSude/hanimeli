@@ -5,7 +5,6 @@ import { motion } from "motion/react";
 import {
     ArrowLeft,
     ArrowRight,
-    ArrowUpRight,
     Building2,
     CalendarDays,
     CheckCircle2,
@@ -240,18 +239,6 @@ export default function CollaborationDetail({
                                     Bu ilan, Hanımeli topluluğundaki bir kadın üretici
                                     tarafından paylaşılmıştır.
                                 </p>
-
-                                <div className="mt-6">
-                                    <Button
-                                        href={`/producers/${collaboration.producerId}`}
-                                        variant="secondary"
-                                        size="md"
-                                        className="w-full"
-                                    >
-                                        Üretici Profilini Gör
-                                        <ArrowUpRight size={17} />
-                                    </Button>
-                                </div>
                             </div>
 
                             <div className="relative overflow-hidden rounded-[26px] bg-[#37243B] p-7 text-white">

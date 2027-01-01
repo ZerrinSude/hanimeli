@@ -86,7 +86,7 @@ export default function StartConversationButton({
             } = await supabase.auth.getUser();
 
             if (authError || !user) {
-                router.push("/giris");
+                router.push("/giris?redirect=" + encodeURIComponent(window.location.pathname));
                 return;
             }
 

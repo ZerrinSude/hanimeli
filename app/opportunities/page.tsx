@@ -1,7 +1,8 @@
 
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import {
     AlertTriangle,
@@ -80,6 +81,36 @@ function getStatusLabel(item: Opportunity): string {
 }
 
 export default function OpportunitiesPage() {
+    return (
+        <Suspense fallback={null}>
+            <OpportunityFilters />
+        </Suspense>
+    );
+}
+
+const categorySlugs: Record<OpportunityCategory, string> = {
+    "Eğitim": "egitim",
+    "Destek": "destek",
+    "Mentorluk": "mentorluk",
+    "Etkinlik": "etkinlik",
+};
+
+const categoryNames = Object.keys(categorySlugs) as OpportunityCategory[];
+
+function OpportunityFilters() {
+    const params = useSearchParams();
+    const category = categoryNames.find(
+        (name) => categorySlugs[name] === params.get("category")
+    ) ?? "All";
+
+    function setCategory(value: string) {
+        const url = new URL(window.location.href);
+        const name = categoryNames.find((item) => item === value);
+        if (name) url.searchParams.set("category", categorySlugs[name]);
+        else url.searchParams.delete("category");
+        window.history.replaceState(null, "", url);
+    }
+
     const [opportunities, setOpportunities] = useState<
         Opportunity[]
     >([]);
@@ -102,7 +133,6 @@ export default function OpportunitiesPage() {
     const searchInputRef = useRef<HTMLInputElement>(null);
     const searchQuery = search.trim();
     const terms = useMemo(() => normalizeSearchText(searchQuery).split(/\s+/).filter(Boolean), [searchQuery]);
-    const [category, setCategory] = useState("All");
 
     useEffect(() => {
         const controller = new AbortController();
@@ -163,14 +193,8 @@ export default function OpportunitiesPage() {
         return () => controller.abort();
     }, []);
 
-    const categories = useMemo(
-        () =>
-            Array.from(
-                new Set(
-                    opportunities.map((item) => item.category)
-                )
-            ),
-        [opportunities]
+    const categories = categoryNames.filter(
+        (name) => name === category || opportunities.some((item) => item.category === name)
     );
 
     const filteredOpportunities = useMemo(() => {

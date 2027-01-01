@@ -2,7 +2,6 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { motion } from "motion/react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -14,7 +13,6 @@ import { normalizeSearchText } from "@/lib/search/normalize-text";
 import { mockCollaborations } from "@/data/mockCollaborations";
 import {
     ArrowRight,
-    ArrowUpRight,
     Building2,
     CalendarDays,
     ChevronDown,
@@ -353,15 +351,7 @@ export default function CollaborationsPage() {
                                         </div>
 
 
-                                        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#F0D3DF] pt-5">
-                                            <Link
-                                                href={`/producers/${item.producerId}`}
-                                                className="inline-flex items-center gap-2 text-sm font-semibold text-[#AD477A] transition hover:text-[#37243B]"
-                                            >
-                                                Üreticiyi İncele
-                                                <ArrowUpRight size={17} />
-                                            </Link>
-
+                                        <div className="mt-5 flex flex-wrap items-center justify-end gap-3 border-t border-[#F0D3DF] pt-5">
                                             <Button href={`/collaborations/${item.id}`} variant="primary" size="sm">
                                                 İlanı İncele
                                                 <ArrowRight size={17} />

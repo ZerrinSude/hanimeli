@@ -1,9 +1,9 @@
 
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { Suspense, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
     ArrowRight,
     Eye,
@@ -18,13 +18,34 @@ import Footer from "@/components/Footer";
 import AuthVisualPanel from "@/components/auth/AuthVisualPanel";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
+function loginDestination(target: string | null) {
+    // Yalnızca uygulamanın ürettiği dönüş yollarını kabul et.
+    if (target && /^\/(?:profile|messages|community|producer-panel|producers\/[a-z0-9_-]+)$/.test(target)) {
+        return target;
+    }
+    return "/";
+}
+
 export default function LoginPage() {
+    return (
+        <Suspense fallback={null}>
+            <LoginForm />
+        </Suspense>
+    );
+}
+
+function LoginForm() {
+    const params = useSearchParams();
     const router = useRouter();
 
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [showPassword, setShowPassword] = useState(false);
-    const [message, setMessage] = useState("");
+    const [message, setMessage] = useState(
+        params.get("error") === "verification"
+            ? "E-posta doğrulaması tamamlanamadı. Bağlantının süresi dolmuş olabilir. Lütfen son doğrulama e-postasındaki bağlantıyı tekrar açın."
+            : ""
+    );
     const [isLoading, setIsLoading] = useState(false);
 
     const handleSubmit = async (
@@ -78,7 +99,7 @@ export default function LoginPage() {
                 return;
             }
 
-            router.replace("/");
+            router.replace(loginDestination(params.get("redirect")));
             router.refresh();
 
         } catch {
